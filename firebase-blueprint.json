@@ -1,0 +1,643 @@
+{
+  "entities": {
+    "PharmacyStore": {
+      "title": "PharmacyStore",
+      "description": "Root store metadata and billing counter state owned by a single verified pharmacist account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the store owner."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified Google email of the store owner."
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the pharmacy store."
+        },
+        "invoiceCounter": {
+          "type": "number",
+          "description": "Next sequential GST invoice number."
+        },
+        "demoCleared": {
+          "type": "boolean",
+          "description": "Whether demo sample records were skipped or cleared."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "storeName", "invoiceCounter", "demoCleared", "createdAt", "updatedAt"]
+    },
+    "Medicine": {
+      "title": "Medicine",
+      "description": "Master medicine item record in the pharmacy catalog.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "manufacturer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "salt": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "saltGroupKey": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "rack": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "packSize": { "type": "number" },
+        "packUnit": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "schedule": {
+          "type": "string",
+          "enum": ["OTC", "H", "H1", "X"],
+          "maxLength": 8
+        },
+        "hsn": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "gstPct": { "type": "number" },
+        "barcode": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "coldChain": { "type": "boolean" },
+        "isGenericPreferred": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "manufacturer",
+        "salt",
+        "saltGroupKey",
+        "rack",
+        "packSize",
+        "packUnit",
+        "schedule",
+        "hsn",
+        "gstPct",
+        "barcode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MedicineBatch": {
+      "title": "MedicineBatch",
+      "description": "Batch-wise stock quantity, expiry, distributor, and tier pricing record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "medicineId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "batchNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "expiry": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "expiryDate": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "mrp": { "type": "number" },
+        "baseRate": { "type": "number" },
+        "doctorRate": { "type": "number" },
+        "ptr": { "type": "number" },
+        "netRate": { "type": "number" },
+        "defaultDiscPct": { "type": "number" },
+        "stripsInStock": { "type": "number" },
+        "looseTabsInStock": { "type": "number" },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "status": {
+          "type": "string",
+          "enum": ["active", "clearance", "returned", "quarantined"],
+          "maxLength": 24
+        },
+        "clearanceDiscPct": { "type": "number" },
+        "batchGstRate": { "type": "number" },
+        "scheme": { "type": "string", "maxLength": 40 },
+        "freePacks": { "type": "number" },
+        "gstMode": {
+          "type": "string",
+          "enum": ["excl", "incl"],
+          "maxLength": 16
+        },
+        "purchaseDiscountPct": { "type": "number" },
+        "netPurchaseAmount": { "type": "number" },
+        "purchaseInvoiceNo": { "type": "string", "maxLength": 64 },
+        "purchaseDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "medicineId",
+        "batchNo",
+        "expiry",
+        "expiryDate",
+        "mrp",
+        "baseRate",
+        "ptr",
+        "defaultDiscPct",
+        "stripsInStock",
+        "looseTabsInStock",
+        "supplierName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Patient or party khata account record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "khataBalance": { "type": "number" },
+        "creditLimit": { "type": "number" },
+        "loyaltyPoints": { "type": "number" },
+        "lastVisit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "phone",
+        "khataBalance",
+        "creditLimit",
+        "loyaltyPoints",
+        "lastVisit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerTransaction": {
+      "title": "CustomerTransaction",
+      "description": "Individual khata bill or payment ledger entry for a customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "customerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "type": { "type": "string", "enum": ["bill", "payment"], "maxLength": 16 },
+        "invoiceNo": { "type": "string", "maxLength": 40 },
+        "amount": { "type": "number" },
+        "mode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "customerId",
+        "date",
+        "type",
+        "amount",
+        "mode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScheduleH1Record": {
+      "title": "ScheduleH1Record",
+      "description": "Statutory Schedule H1 / X dispensing register entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "patientPhone": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "doctorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "doctorRegNo": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "medicineName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "salt": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "batchNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "qtyText": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "invoiceNo",
+        "date",
+        "patientName",
+        "patientPhone",
+        "doctorName",
+        "doctorRegNo",
+        "medicineName",
+        "salt",
+        "batchNo",
+        "qtyText",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockistPayable": {
+      "title": "StockistPayable",
+      "description": "Wholesale distributor invoice payable balance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "gstin": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "invoiceDate": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "amount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "partial", "settled"],
+          "maxLength": 20
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "supplierName",
+        "gstin",
+        "invoiceNo",
+        "invoiceDate",
+        "dueDate",
+        "amount",
+        "paidAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SalesInvoice": {
+      "title": "SalesInvoice",
+      "description": "Completed POS sales bill with shift, customer, revenue, GST, cost, profit, and line-item summary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "invoiceNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "shift": { "type": "string", "enum": ["Counter 01", "Counter 02"], "maxLength": 24 },
+        "dateKey": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "timeLabel": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "billTier": { "type": "string", "enum": ["retail", "doctor"], "maxLength": 16 },
+        "tenderChannel": { "type": "string", "enum": ["cash", "upi", "khata"], "maxLength": 16 },
+        "itemCount": { "type": "number" },
+        "totalStrips": { "type": "number" },
+        "totalLooseTabs": { "type": "number" },
+        "tradeDiscount": { "type": "number" },
+        "billDiscount": { "type": "number" },
+        "netRevenue": { "type": "number" },
+        "taxableTotal": { "type": "number" },
+        "gstTotal": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "netProfit": { "type": "number" },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "invoiceNo",
+        "shift",
+        "dateKey",
+        "timeLabel",
+        "itemCount",
+        "totalStrips",
+        "totalLooseTabs",
+        "tradeDiscount",
+        "netRevenue",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SalesReturn": {
+      "title": "SalesReturn",
+      "description": "Customer sales return / credit note restoring stock and adjusting profit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "returnNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "originalInvoiceNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "dateKey": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "dateStr": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "timeStr": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "refundMode": { "type": "string", "enum": ["cash", "upi", "khata"], "maxLength": 16 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "items": { "type": "array" },
+        "totalRefund": { "type": "number" },
+        "totalCostReversed": { "type": "number" },
+        "profitAdjusted": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "returnNo",
+        "originalInvoiceNo",
+        "dateKey",
+        "dateStr",
+        "timeStr",
+        "customerName",
+        "refundMode",
+        "reason",
+        "items",
+        "totalRefund",
+        "totalCostReversed",
+        "profitAdjusted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DaybookEntry": {
+      "title": "DaybookEntry",
+      "description": "Cashbook expense, cash-in, or cash-out daybook entry synced across devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "dateKey": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "timeLabel": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["expense", "cash-in", "cash-out"], "maxLength": 16 },
+        "mode": { "type": "string", "enum": ["cash", "upi"], "maxLength": 16 },
+        "amount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "dateKey",
+        "timeLabel",
+        "title",
+        "category",
+        "mode",
+        "amount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DebitNote": {
+      "title": "DebitNote",
+      "description": "Supplier purchase return / debit note synced across devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "debitNoteNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "dateKey": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "dateStr": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "reason": {
+          "type": "string",
+          "enum": ["Expired", "Near Expiry", "Damaged", "Rate Diff / Excess"],
+          "maxLength": 32
+        },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "deductedFromPayable": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "debitNoteNo",
+        "supplierName",
+        "dateKey",
+        "dateStr",
+        "reason",
+        "items",
+        "totalAmount",
+        "deductedFromPayable",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "Reorder purchase order raised for a wholesale supplier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "poNo": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "dateStr": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "items": { "type": "array" },
+        "estTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "sent"], "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "poNo",
+        "dateStr",
+        "supplierName",
+        "items",
+        "estTotal",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Store-wide opening balances, min-stock thresholds, and billing/print settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "openingCash": { "type": "number" },
+        "openingBank": { "type": "number" },
+        "minStockOverrides": { "type": "object" },
+        "appSettings": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "openingCash",
+        "openingBank",
+        "minStockOverrides",
+        "appSettings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConnectedDevice": {
+      "title": "ConnectedDevice",
+      "description": "Active browser or installed mobile PWA session logged into the store.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "platform": { "type": "string", "enum": ["mobile", "tablet", "desktop", "pwa"], "maxLength": 16 },
+        "browser": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "uiMode": { "type": "string", "enum": ["auto", "mobile", "desktop"], "maxLength": 16 },
+        "lastSeenLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "lastSeenMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "deviceName",
+        "platform",
+        "browser",
+        "uiMode",
+        "lastSeenLabel",
+        "lastSeenMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorePairing": {
+      "title": "StorePairing",
+      "description": "High-entropy expiring pairing token allowing a staff or second phone to link to a store without Google sign-in.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Z0-9_\\-]+$", "minLength": 16, "maxLength": 64 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "storeName",
+        "label",
+        "active",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreMember": {
+      "title": "StoreMember",
+      "description": "Paired staff or counter device authorized via a valid StorePairing token (anonymous Firebase Auth session, no Gmail required).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "memberUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "pairingId": { "type": "string", "pattern": "^[A-Z0-9_\\-]+$", "minLength": 16, "maxLength": 64 },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["staff"], "maxLength": 16 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "memberUid",
+        "pairingId",
+        "deviceName",
+        "role",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/storePairings/{pairingId}": {
+      "schema": { "$ref": "#/entities/StorePairing" },
+      "description": "High-entropy expiring store pairing tokens (get-only by exact code, owner-only list/write/revoke)."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/PharmacyStore" },
+      "description": "Owner-scoped pharmacy store root document."
+    },
+    "/stores/{storeId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/StoreMember" },
+      "description": "Paired staff/counter devices linked to the store without Google login."
+    },
+    "/stores/{storeId}/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/Medicine" },
+      "description": "Medicine catalog items belonging to the store."
+    },
+    "/stores/{storeId}/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/MedicineBatch" },
+      "description": "Stock batches linked to medicines belonging to the store."
+    },
+    "/stores/{storeId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer khata accounts belonging to the store."
+    },
+    "/stores/{storeId}/customerTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/CustomerTransaction" },
+      "description": "Ledger bill/payment transactions linked to customers in the store."
+    },
+    "/stores/{storeId}/h1Records/{recordId}": {
+      "schema": { "$ref": "#/entities/ScheduleH1Record" },
+      "description": "Schedule H1/X dispensing log belonging to the store."
+    },
+    "/stores/{storeId}/stockists/{stockistId}": {
+      "schema": { "$ref": "#/entities/StockistPayable" },
+      "description": "Wholesale distributor payable entries belonging to the store."
+    },
+    "/stores/{storeId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SalesInvoice" },
+      "description": "Completed POS sales invoices belonging to the store."
+    },
+    "/stores/{storeId}/salesReturns/{returnId}": {
+      "schema": { "$ref": "#/entities/SalesReturn" },
+      "description": "Sales return credit notes belonging to the store."
+    },
+    "/stores/{storeId}/daybookEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/DaybookEntry" },
+      "description": "Daybook cash/UPI expense and cash-in/out entries belonging to the store."
+    },
+    "/stores/{storeId}/debitNotes/{dnId}": {
+      "schema": { "$ref": "#/entities/DebitNote" },
+      "description": "Supplier purchase return debit notes belonging to the store."
+    },
+    "/stores/{storeId}/purchaseOrders/{poId}": {
+      "schema": { "$ref": "#/entities/PurchaseOrder" },
+      "description": "Supplier purchase orders belonging to the store."
+    },
+    "/stores/{storeId}/storeConfig/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Store-wide opening balances, min-stock overrides, and app settings."
+    },
+    "/stores/{storeId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/ConnectedDevice" },
+      "description": "Active browser and mobile PWA sessions connected to the store."
+    }
+  }
+}

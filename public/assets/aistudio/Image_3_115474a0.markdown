@@ -1,0 +1,243 @@
+---
+name: PharmaFlow Retail Precision
+colors:
+  surface: '#f7fafd'
+  surface-dim: '#d7dadd'
+  surface-bright: '#f7fafd'
+  surface-container-lowest: '#ffffff'
+  surface-container-low: '#f1f4f7'
+  surface-container: '#ebeef1'
+  surface-container-high: '#e5e8eb'
+  surface-container-highest: '#e0e3e6'
+  on-surface: '#181c1e'
+  on-surface-variant: '#42474e'
+  inverse-surface: '#2d3133'
+  inverse-on-surface: '#eef1f4'
+  outline: '#73777f'
+  outline-variant: '#c2c7cf'
+  surface-tint: '#3a6188'
+  primary: '#002541'
+  on-primary: '#ffffff'
+  primary-container: '#0b3b60'
+  on-primary-container: '#7fa6d0'
+  inverse-primary: '#a3caf6'
+  secondary: '#006b53'
+  on-secondary: '#ffffff'
+  secondary-container: '#76f6cd'
+  on-secondary-container: '#007057'
+  tertiary: '#3c1a00'
+  on-tertiary: '#ffffff'
+  tertiary-container: '#5c2c00'
+  on-tertiary-container: '#f2872c'
+  error: '#ba1a1a'
+  on-error: '#ffffff'
+  error-container: '#ffdad6'
+  on-error-container: '#93000a'
+  primary-fixed: '#d0e4ff'
+  primary-fixed-dim: '#a3caf6'
+  on-primary-fixed: '#001d35'
+  on-primary-fixed-variant: '#1f496f'
+  secondary-fixed: '#79f9d0'
+  secondary-fixed-dim: '#59dcb5'
+  on-secondary-fixed: '#002117'
+  on-secondary-fixed-variant: '#00513e'
+  tertiary-fixed: '#ffdcc5'
+  tertiary-fixed-dim: '#ffb783'
+  on-tertiary-fixed: '#301400'
+  on-tertiary-fixed-variant: '#713700'
+  background: '#f7fafd'
+  on-background: '#181c1e'
+  surface-variant: '#e0e3e6'
+typography:
+  headline-lg:
+    fontFamily: Hanken Grotesk
+    fontSize: 30px
+    fontWeight: '700'
+    lineHeight: 36px
+  headline-lg-mobile:
+    fontFamily: Hanken Grotesk
+    fontSize: 22px
+    fontWeight: '700'
+    lineHeight: 28px
+  headline-md:
+    fontFamily: Hanken Grotesk
+    fontSize: 22px
+    fontWeight: '600'
+    lineHeight: 28px
+  headline-md-mobile:
+    fontFamily: Hanken Grotesk
+    fontSize: 18px
+    fontWeight: '600'
+    lineHeight: 24px
+  headline-sm:
+    fontFamily: Hanken Grotesk
+    fontSize: 16px
+    fontWeight: '600'
+    lineHeight: 22px
+  body-lg:
+    fontFamily: Hanken Grotesk
+    fontSize: 15px
+    fontWeight: '400'
+    lineHeight: 20px
+  body-md:
+    fontFamily: Hanken Grotesk
+    fontSize: 13px
+    fontWeight: '400'
+    lineHeight: 18px
+  body-sm:
+    fontFamily: Hanken Grotesk
+    fontSize: 11px
+    fontWeight: '400'
+    lineHeight: 15px
+  label-lg:
+    fontFamily: JetBrains Mono
+    fontSize: 13px
+    fontWeight: '600'
+    lineHeight: 16px
+  label-md:
+    fontFamily: JetBrains Mono
+    fontSize: 11px
+    fontWeight: '500'
+    lineHeight: 14px
+  label-sm:
+    fontFamily: JetBrains Mono
+    fontSize: 10px
+    fontWeight: '500'
+    lineHeight: 12px
+rounded:
+  sm: 0.125rem
+  DEFAULT: 0.25rem
+  md: 0.375rem
+  lg: 0.5rem
+  xl: 0.75rem
+  full: 9999px
+spacing:
+  gutter: 0.75rem
+  gutter-mobile: 0.5rem
+  margin: 1rem
+  margin-mobile: 0.75rem
+  space-xs: 0.125rem
+  space-sm: 0.25rem
+  space-md: 0.5rem
+  space-lg: 0.75rem
+  space-xl: 1rem
+---
+
+## Brand & Style
+
+This design system is tailored specifically for Indian retail chemists, wholesale-to-retail stockists, and hospital pharmacy counters. The operating environment is rapid-fire, transaction-dense, and highly prone to regulatory scrutiny. Pharmacists balance split-second customer billing, inventory verification, schedule drug statutory registers, and complex batch-expiry tracking under counter pressure.
+
+### Personality & Demeanor
+- **Clinical Rigor & Legibility:** Zero visual ambiguity. Data points such as composition, salts, batch codes, and tax breakdowns take absolute priority over decorative visuals.
+- **Rapid-Entry Optimization:** Built with a keyboard-first, dense layout paradigm optimized for barcode scanners, numerical keypads, and touch-ready point-of-sale tablets.
+- **Regulatory Integrity:** Highlighting statutory mandates (Schedule H, H1, X, and Narcotics) alongside batch shelf life (near-expiry and expired stock) through authoritative, instant-read indicators.
+
+### Design Movement
+The visual language blends **High-Density Utility** with **Precision Corporate Modernism**. It rejects decorative white space in favor of compact, structured rows, crisp micro-borders, functional monospaced data alignment, and hyper-legible status tags. The interface avoids unnecessary ornamentation, focusing entirely on cognitive ease during 12-hour counter shifts.
+
+## Colors
+
+The color palette is engineered for clinical authority, rapid recognition, and visual ergonomics during long retail shifts.
+
+### Core Functional Palette
+- **Primary Clinical Navy (`#0B3B60`):** Used for primary navigation headers, main CTAs, active billing table headers, and core invoice identifiers. Communicates stability and operational focus.
+- **Secondary Medical Teal (`#00A884`):** Represents verified states, successful stock additions, gross margins, payment received confirmations, and positive tax/discount recalculations.
+- **Tertiary Expiry Amber (`#E67E22`):** Surfaces near-expiry stock warnings (<90 days), non-critical credit limit warnings, and pending batch synchronizations.
+- **Critical Alert Red (`#E74C3C`):** Reserved for statutory narcotic flags, blocked Schedule X drugs without doctor license numbers, fully expired inventory, and balance deficit states.
+- **Neutral Foundation Canvas (`#F4F7FA`):** An eye-friendly, cool slate gray canvas that eliminates white-glare fatigue while maintaining high contrast against crisp white operational panels.
+
+### Surface, Ink, and Border Tiers
+- **Surface Crisp White (`#FFFFFF`):** High-focus card surfaces, active billing tables, POS cash drawers, and modal dialogs.
+- **Surface Muted Slate (`#E9EFF5`):** Table header backgrounds, inactive input containers, and structural dividers.
+- **Text Ink Primary (`#0F1E2E`):** Maximum contrast for medicine titles, MRP values, and salt compounds.
+- **Text Ink Secondary (`#4A6078`):** Batch numbers, manufacturer entities, and packing specifications.
+- **Text Ink Subdued (`#7B91A6`):** Secondary metadata, keyboard shortcut helpers, and timestamps.
+- **Grid Border Line (`#D5E0EB`):** Crisp 1px structural borders defining table grids and field perimeters.
+
+### Statutory & Packaging Chips
+- **Schedule H / H1 Badge:** `#8E44AD` on light tint `#F4ECF7` (Restricted Rx only).
+- **Narcotic / Schedule X Badge:** `#C0392B` on light tint `#FDEDEC` (Mandatory register entry).
+- **GST & Unit Breakdown:** Subtle slate `#2C3E50` on tint `#EAEDED` to display Strip/Tab/Vial ratios and GST slabs (0%, 5%, 12%, 18%).
+
+## Typography
+
+The typography structure uses two complementary typefaces:
+
+1. **Hanken Grotesk:** Primary interface typeface. Offers crisp neo-grotesque apertures, clear distinction between numbers (`0`, `8`) and glyphs (`I`, `l`, `1`), and extreme clarity when scaled down to compact table cell heights.
+2. **JetBrains Mono:** Dedicated numerical and technical badge typeface. Assigned to currency amounts (₹), GST rates, batch identifiers, expiry strings (`MM/YY`), strip/tablet conversion counts, and keyboard shortcut triggers (`F2`, `Alt+S`). Monospaced alignment prevents tabular jitter when totals mutate in real-time.
+
+### Tabular Data Alignment Rules
+- **Medicinal Names & Salts:** Set in `body-md` / `body-sm` with Medium weight (500) for rapid scanning.
+- **Currency & Line Totals:** Set in `label-lg` or `label-md` with right alignment for fast column scanning.
+- **Statutory Tags:** Set in `label-sm` with full uppercase tracking (+0.5px) for clear badge visibility.
+
+## Layout & Spacing
+
+The layout philosophy follows a **High-Density Data Grid**. In busy retail pharmacy counters, vertical screen real estate is critical. Screen space must prioritize item rows, customer dues, stock availability, and salt substitutes without requiring excessive scrolling.
+
+### Spacing Scale & Rhythms
+The system uses an ultradense 4px/8px incremental base:
+- `space-xs` (2px): Micro badge padding and inline status pips.
+- `space-sm` (4px): Table cell vertical padding, compact badge horizontal padding.
+- `space-md` (8px): Form input inner padding, gap between adjacent toolbar buttons.
+- `space-lg` (12px): Container card interior padding, modal header spacing.
+- `space-xl` (16px): Structural division between summary cards and the main POS transaction grid.
+
+### Breakpoints & Responsive Behavior
+- **Desktop / POS Terminals (1200px+):** Full 12-column layout. Split-screen view: Left (65% width) holds real-time bill itemization; Right (35% width) holds customer ledger, batch select overlay, GST tax split, salt alternate lookup, and final tender breakdown.
+- **Tablet / Counter Hybrid (768px - 1199px):** Collapsible right drawer for item search and batch selection. Main billing grid maintains 10 visible line items above the fold.
+- **Mobile Handheld Stock Scanner (<768px):** Reflows from tables into dense, vertically stacked card lists. Bottom persistent drawer anchors total ₹ amount, item quantity counter, and primary 'Pay / Print' CTA.
+
+## Elevation & Depth
+
+This design system deliberately minimizes soft shadows in favor of **Crisp Structural Outlines and Tonal Tiering**. Harsh pharmacy overhead fluorescent lighting makes subtle drop shadows ineffective and causes UI fuzziness on low-cost counter monitors.
+
+### Depth Mechanics
+1. **Flat Ground Level (0dp):** The foundation canvas (`#F4F7FA`).
+2. **Elevated Working Surfaces (1dp):** Main billing ledger, stock search cards, and customer info containers. Defined by a solid white fill (`#FFFFFF`) bound by a strict 1px border (`#D5E0EB`), with no shadow.
+3. **Active Row & Hover States:** Emphasized via a tonal shift to subtle blue tint (`#EBF3FA`), reinforced by a 2px left border accent in Primary Clinical Navy (`#0B3B60`).
+4. **Modal Panels & Salt Alternative Drawers (8dp):** Crisp overlay accompanied by a tight shadow: `0px 4px 16px rgba(11, 59, 96, 0.12)`, preserving clinical clarity without visual distraction.
+
+## Shapes
+
+The design system uses a **Soft / Compact Form Factor (`roundedness: 1`)**. 
+
+- Standard interactive controls (inputs, buttons, dropdown selects) feature **0.25rem (4px)** corners.
+- Large contextual modals, card sheets, and flyout trays feature **0.5rem (8px)** corners.
+- Micro tags (Schedule H, Expiry Alert, Unit badges) use **0.125rem (2px)** or sharp pill formats to preserve edge-to-edge space within table rows.
+
+Sharp structural edges communicate mathematical precision and regulatory discipline, while the 4px softening prevents visual fatigue in dense grid setups.
+
+## Components
+
+### 1. Data Grid & Fast Billing Table
+- **Header:** Background `#0B3B60`, text `#FFFFFF`, height `32px`. Columns: Item/Salt Description, Pack, Batch No, Expiry, MRP, Qty (Strip/Tab), Disc %, GST %, Net Amount.
+- **Cell Density:** Row height locked to `36px` in compact mode. Text truncated with tooltips for salt composition.
+- **Active Row Focus:** Light blue background (`#EBF3FA`), solid `1.5px` border outline on the active cell to enable pure arrow-key navigation.
+
+### 2. Buttons & Triggers
+- **Primary CTA (F10 Save / Bill):** Fill `#00A884` with white text. Height `34px`. Displays monospaced keyboard shortcuts (`[F10]`) in small inline pill tags (`#008769`).
+- **Secondary CTA (Hold / Print):** Outline `#0B3B60`, fill `#FFFFFF`, text `#0B3B60`.
+- **Destructive CTA (Cancel / Delete Row):** Flat text `#E74C3C` with subtle hover background `#FDEDEC`.
+
+### 3. Inputs & Rapid Entry Controls
+- **Standard Input:** Height `32px`, border `1px solid #D5E0EB`, background `#FFFFFF`. Active focus state triggers `1px solid #0B3B60` with zero outline blur.
+- **Quantity Selector (Strip / Tablet Split):** Dual split control. Pharmacist enters `2` strips + `4` loose tablets. Computes fractional rate automatically based on packaging ratio (`1x10` or `1x15`).
+- **Barcode / Salt Search Input:** Integrated instant-search indicator with inline clear trigger (`Esc`). Supports typing either the brand name (e.g., *Augmentin 625*) or active salt (*Amoxycillin + Clavulanic Acid*).
+
+### 4. Specialized Pharma Badges
+- **Batch / Expiry Badges:**
+  - *Normal:* `#E9EFF5` fill with `#4A6078` text (`08/26`).
+  - *Near-Expiry (<90 days):* `#FEF5E7` fill with `#D35400` bold text (`03/24 - 42d`).
+  - *Expired:* `#FDEDEC` fill with `#C0392B` bold text (`EXP`).
+- **Regulatory Schedule Badges:**
+  - `Sch H` / `Sch H1`: Deep purple border with lavender fill. Hover reveals mandatory register entry alert.
+  - `Narcotic`: High-contrast red fill `#C0392B`, white text. Automatically requests prescribing Doctor Reg No.
+- **GST Badges:** Neutral gray tag indicating slab: `GST 12%` or `GST 18%`.
+
+### 5. Cards & Summary Panels
+- **Cart Summary Card:** Displays Subtotal, Trade Discount (₹ / %), Total GST (split into CGST + SGST), Rounded off, and Net Payable (`₹ Grand Total`).
+- **Grand Total Value:** Scaled in `JetBrains Mono` at `24px` bold in `#0B3B60` for across-the-counter customer visibility.
+
+### 6. Salt Search & Generic Substitute Drawer
+- Secondary lookup panel triggered by shortcut `[F4]`. Compares the active item against in-stock generic equivalents with identical molecule compositions, displaying price differences per strip and current stock availability.

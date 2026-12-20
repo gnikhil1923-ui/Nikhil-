@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..900;1,300..900&amp;family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-primary": "#ffffff", "outline": "#73777f", "on-error-container": "#93000a", "surface-container": "#ebeef1", "surface-container-lowest": "#ffffff", "tertiary-fixed": "#ffdcc5", "on-surface": "#181c1e", "secondary-container": "#76f6cd", "tertiary-container": "#5c2c00", "surface-container-low": "#f1f4f7", "on-primary-fixed": "#001d35", "on-secondary-fixed-variant": "#00513e", "on-primary-container": "#7fa6d0", "on-tertiary-fixed-variant": "#713700", "secondary-fixed": "#79f9d0", "primary-container": "#0b3b60", "secondary": "#006b53", "on-error": "#ffffff", "on-tertiary": "#ffffff", "surface-container-highest": "#e0e3e6", "surface-container-high": "#e5e8eb", "inverse-on-surface": "#eef1f4", "on-background": "#181c1e", "error-container": "#ffdad6", "tertiary": "#3c1a00", "primary-fixed-dim": "#a3caf6", "on-tertiary-fixed": "#301400", "surface": "#f7fafd", "on-secondary-container": "#007057", "error": "#ba1a1a", "surface-tint": "#3a6188", "primary": "#002541", "on-tertiary-container": "#f2872c", "on-primary-fixed-variant": "#1f496f", "outline-variant": "#c2c7cf", "primary-fixed": "#d0e4ff", "inverse-primary": "#a3caf6", "inverse-surface": "#2d3133", "surface-bright": "#f7fafd", "secondary-fixed-dim": "#59dcb5", "tertiary-fixed-dim": "#ffb783", "on-secondary": "#ffffff", "surface-dim": "#d7dadd", "background": "#f7fafd", "surface-variant": "#e0e3e6", "on-surface-variant": "#42474e", "on-secondary-fixed": "#002117" }, borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, spacing: { "space-xs": "0.125rem", "margin": "1rem", "gutter-mobile": "0.5rem", "space-lg": "0.75rem", "space-md": "0.5rem", "gutter": "0.75rem", "margin-mobile": "0.75rem", "space-xl": "1rem", "space-sm": "0.25rem" }, fontFamily: { "body-sm": ["Hanken Grotesk"], "body-md": ["Hanken Grotesk"], "headline-lg-mobile": ["Hanken Grotesk"], "headline-md": ["Hanken Grotesk"], "label-sm": ["JetBrains Mono"], "headline-lg": ["Hanken Grotesk"], "body-lg": ["Hanken Grotesk"], "label-lg": ["JetBrains Mono"], "headline-sm": ["Hanken Grotesk"], "headline-md-mobile": ["Hanken Grotesk"], "label-md": ["JetBrains Mono"] }, fontSize: { "body-sm": ["11px", { "lineHeight": "15px", "fontWeight": "400" }], "body-md": ["13px", { "lineHeight": "18px", "fontWeight": "400" }], "headline-lg-mobile": ["22px", { "lineHeight": "28px", "fontWeight": "700" }], "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }], "label-sm": ["10px", { "lineHeight": "12px", "fontWeight": "500" }], "headline-lg": ["30px", { "lineHeight": "36px", "fontWeight": "700" }], "body-lg": ["15px", { "lineHeight": "20px", "fontWeight": "400" }], "label-lg": ["13px", { "lineHeight": "16px", "fontWeight": "600" }], "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "600" }], "headline-md-mobile": ["18px", { "lineHeight": "24px", "fontWeight": "600" }], "label-md": ["11px", { "lineHeight": "14px", "fontWeight": "500" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter-mobile flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0 flex-1"><img alt="Marg Pharma Flow Logo" class="h-8 w-auto object-contain flex-shrink-0" src="https://lh3.googleusercontent.com/aida/AEtjO1UHMrc91cEWgKKM-v3c2GZmx1Uxmne5IUtosSfTMWTNlshbL7dcFxGAAXQ0at5YwrWNlqqxc8rd8CVg1X3ATrZxOTQ9LavqDwN2xZiUe1z-PleS4nJg9SiWKVQwZImsIrBGzXRkj7K7xBKCH17IrsLYvxfz76XKd7LPjeBtWzyC_eJriGLMC-UupyOPKppsXIFBbZ-eHBneuGBtubEQcS7WS9lxqnq_mbH5a6MPzSOPPOiNSri7w6SU6Q"/><div class="flex flex-col min-w-0"><div class="flex items-center gap-space-sm"><span class="font-headline-sm text-headline-sm text-primary tracking-tight truncate">Marg Pharma ERP</span><span class="inline-flex items-center px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-secondary mr-1 animate-pulse"></span>LIVE</span></div><div class="flex items-center gap-space-xs"><span class="font-label-sm text-label-sm text-on-surface-variant truncate">DL: 20B/21B-DL-4921</span><span class="text-outline-variant font-label-sm text-label-sm">•</span><span class="font-label-sm text-label-sm text-primary-container font-semibold truncate">Pos Billing</span></div></div></div><div class="flex items-center gap-space-xs flex-shrink-0"><button aria-label="Barcode or Prescription Scanner" class="w-11 h-11 flex items-center justify-center rounded-xl bg-surface-container-low text-primary-container hover:bg-surface-container active:scale-95 transition-transform"><span class="material-symbols-outlined text-[20px]">qr_code_scanner</span></button><button aria-label="Notifications" class="w-11 h-11 relative flex items-center justify-center rounded-xl bg-surface-container-low text-on-surface-variant hover:text-on-surface active:scale-95 transition-transform"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error ring-2 ring-surface"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-20 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Status & Quick Stats Bar -->
+<div class="px-gutter-mobile py-space-sm bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="inline-flex items-center px-space-sm py-space-xs rounded bg-primary-container text-on-primary font-label-sm text-label-sm font-semibold tracking-wider">
+        INV #MP-9842
+      </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">
+        Series: GST-RTL | 24-Oct-2024
+      </span>
+</div>
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-primary font-label-sm text-label-sm font-semibold">
+        Shift: Counter 01
+      </span>
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+</div>
+</div>
+<!-- Customer & Doctor Header Section (High-Density Marg ERP Style) -->
+<div class="px-gutter-mobile py-space-sm bg-surface-container-lowest shadow-sm flex flex-col gap-space-sm">
+<!-- Row 1: Patient Details + Cash/Credit Toggle -->
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0 flex-1">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed flex-shrink-0">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-primary font-bold truncate">Rahul Verma</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">(98765-43210)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Prev Balance: ₹0.00 | Loy. Pts: 140</p>
+</div>
+</div>
+<!-- Tender Type Switcher -->
+<div class="inline-flex p-space-xs rounded-lg bg-surface-container flex-shrink-0" id="saleModeToggle">
+<button class="px-space-md py-space-xs rounded font-label-sm text-label-sm font-semibold bg-primary text-on-primary shadow-xs transition-all" id="btnCashSale" onclick="setSaleMode('cash')" type="button">
+          Cash Sale
+        </button>
+<button class="px-space-md py-space-xs rounded font-label-sm text-label-sm font-semibold text-on-surface-variant hover:text-on-surface transition-all" id="btnCreditSale" onclick="setSaleMode('credit')" type="button">
+          Udhaar (Credit)
+        </button>
+</div>
+</div>
+<!-- Row 2: Doctor Info & Prescribing License -->
+<div class="p-space-sm rounded-lg bg-surface-container-low flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="material-symbols-outlined text-secondary text-[18px] flex-shrink-0">stethoscope</span>
+<div class="flex items-center gap-space-xs truncate">
+<span class="font-body-md text-body-md font-semibold text-on-surface truncate">Dr. S. K. Gupta</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">(MD, Reg: MCI-29402)</span>
+</div>
+</div>
+<button class="flex items-center gap-space-xs text-primary-container font-label-sm text-label-sm font-bold flex-shrink-0">
+<span>Edit [F7]</span>
+<span class="material-symbols-outlined text-[14px]">edit_note</span>
+</button>
+</div>
+</div>
+<!-- Live Prescription Scanner Banner (Visual Delight Component) -->
+<div class="px-gutter-mobile py-space-xs bg-secondary/10 flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[16px] animate-pulse">verified_user</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">AI Rx OCR Linked: #RX-DEL-98402 (3 items auto-matched)</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold">100% Tax Compliant</span>
+</div>
+<!-- Fast Action Toolbar -->
+<div class="px-gutter-mobile py-space-sm grid grid-cols-3 gap-space-xs bg-surface">
+<button class="flex items-center justify-center gap-space-xs py-space-sm px-space-xs rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm font-semibold active:scale-95 transition-transform shadow-sm">
+<span class="material-symbols-outlined text-[16px]">add_circle</span>
+<span class="truncate">+ Add Med (F2)</span>
+</button>
+<button class="flex items-center justify-center gap-space-xs py-space-sm px-space-xs rounded-lg bg-surface-container-highest text-primary font-label-sm text-label-sm font-semibold active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-primary text-[16px]">swap_horiz</span>
+<span class="truncate">Salt Alt (F4)</span>
+</button>
+<button class="flex items-center justify-center gap-space-xs py-space-sm px-space-xs rounded-lg bg-surface-container-highest text-primary font-label-sm text-label-sm font-semibold active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-primary text-[16px]">barcode_scanner</span>
+<span class="truncate">Scan (F3)</span>
+</button>
+</div>
+<!-- Items Cart Header -->
+<div class="px-gutter-mobile pt-space-xs pb-space-xs flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">Billed Medicines (3)</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Quick Keys: Tab=Next | Del=Remove</span>
+</div>
+<!-- Invoice Line Items List (Card Rows for Rapid Touch / Mobile) -->
+<div class="px-gutter-mobile flex flex-col gap-space-sm pb-space-sm">
+<!-- ITEM 1: Augmentin 625 Duo Tablet (Schedule H1 Warning Item) -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-xs relative overflow-hidden" id="item-card-1">
+<!-- Schedule H1 Warning Flag Banner -->
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="px-space-sm py-space-xs rounded bg-error-container text-on-error-container font-label-sm text-label-sm font-bold flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[13px]">warning</span>
+            Sch H1: Rx Mandatory
+          </span>
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+            Rack: <strong class="text-on-surface">A-04</strong>
+</span>
+</div>
+<button aria-label="Remove Augmentin" class="text-outline hover:text-error transition-colors p-space-xs" onclick="removeItem('item-card-1')">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Medicine Name & Manufacturer -->
+<div class="flex justify-between items-start gap-space-sm">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-space-xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold truncate">Augmentin 625 Duo Tablet</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">(GSK)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Salt: Amoxycillin (500mg) + Clavulanic Acid (125mg)</p>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="font-label-lg text-label-lg font-bold text-primary block">₹356.40</span>
+<span class="font-label-sm text-label-sm text-outline-variant line-through">₹447.00</span>
+</div>
+</div>
+<!-- Batch & Expiry Row -->
+<div class="flex items-center justify-between pt-space-xs pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Batch: <strong class="text-on-surface">#AUG-9821</strong></span>
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-primary font-label-sm text-label-sm font-bold">Exp: 11/26</span>
+<span class="font-label-sm text-label-sm text-outline">Pack: 10 Tab</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold">GST: 12%</span>
+</div>
+<!-- Interactive Pricing & Qty Controls -->
+<div class="flex items-center justify-between pt-space-xs bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-md">
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">MRP / Strip</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">₹223.50</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Rate (Disc 10%)</span>
+<span class="font-label-md text-label-md font-semibold text-secondary">₹198.00</span>
+</div>
+</div>
+<!-- Rapid Strip Counter Control -->
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold">Qty:</span>
+<div class="flex items-center rounded-lg bg-surface-container-lowest shadow-xs p-space-xs">
+<button class="w-6 h-6 flex items-center justify-center text-primary hover:bg-surface-container rounded font-bold" onclick="updateQty('qty-aug', -1)">-</button>
+<span class="w-8 text-center font-label-md text-label-md font-bold text-primary" id="qty-aug">2</span>
+<button class="w-6 h-6 flex items-center justify-center text-primary hover:bg-surface-container rounded font-bold" onclick="updateQty('qty-aug', 1)">+</button>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Strips</span>
+</div>
+</div>
+</div>
+<!-- ITEM 2: Dolo 650mg Tablet -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-xs relative overflow-hidden" id="item-card-2">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
+            OTC / Gen Sale
+          </span>
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+            Rack: <strong class="text-on-surface">C-12</strong>
+</span>
+</div>
+<button aria-label="Remove Dolo" class="text-outline hover:text-error transition-colors p-space-xs" onclick="removeItem('item-card-2')">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="flex justify-between items-start gap-space-sm">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-space-xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold truncate">Dolo 650mg Tablet</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">(Micro Labs)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Salt: Paracetamol (650mg)</p>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="font-label-lg text-label-lg font-bold text-primary block">₹28.98</span>
+<span class="font-label-sm text-label-sm text-outline-variant line-through">₹34.00</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Batch: <strong class="text-on-surface">#DL-4402</strong></span>
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-primary font-label-sm text-label-sm font-bold">Exp: 08/27</span>
+<span class="font-label-sm text-label-sm text-outline">Pack: 15 Tab</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold">GST: 12%</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-md">
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">MRP / Strip</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">₹34.00</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Rate (Disc 5%)</span>
+<span class="font-label-md text-label-md font-semibold text-secondary">₹30.50</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold">Qty:</span>
+<div class="flex items-center rounded-lg bg-surface-container-lowest shadow-xs p-space-xs">
+<button class="w-6 h-6 flex items-center justify-center text-primary hover:bg-surface-container rounded font-bold" onclick="updateQty('qty-dolo', -1)">-</button>
+<span class="w-8 text-center font-label-md text-label-md font-bold text-primary" id="qty-dolo">1</span>
+<button class="w-6 h-6 flex items-center justify-center text-primary hover:bg-surface-container rounded font-bold" onclick="updateQty('qty-dolo', 1)">+</button>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Strip</span>
+</div>
+</div>
+</div>
+<!-- ITEM 3: Pan-D Capsule -->
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-xs relative overflow-hidden" id="item-card-3">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-semibold">
+            Schedule H
+          </span>
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+            Rack: <strong class="text-on-surface">B-02</strong>
+</span>
+</div>
+<button aria-label="Remove Pan-D" class="text-outline hover:text-error transition-colors p-space-xs" onclick="removeItem('item-card-3')">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="flex justify-between items-start gap-space-sm">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-space-xs">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold truncate">Pan-D Capsule</h3>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">(Alkem)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Salt: Pantoprazole (40mg) + Domperidone (30mg)</p>
+</div>
+<div class="text-right flex-shrink-0">
+<span class="font-label-lg text-label-lg font-bold text-primary block">₹161.00</span>
+<span class="font-label-sm text-label-sm text-outline-variant line-through">₹199.00</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Batch: <strong class="text-on-surface">#PND-109</strong></span>
+<span class="px-space-sm py-space-xs rounded bg-surface-container text-primary font-label-sm text-label-sm font-bold">Exp: 04/26</span>
+<span class="font-label-sm text-label-sm text-outline">Pack: 15 Cap</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-bold">GST: 12%</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center gap-space-md">
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">MRP / Strip</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface">₹199.00</span>
+</div>
+<div>
+<span class="font-label-sm text-label-sm text-on-surface-variant block">Rate (Disc 8%)</span>
+<span class="font-label-md text-label-md font-semibold text-secondary">₹175.00</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs flex-shrink-0">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold">Qty:</span>
+<div class="flex items-center rounded-lg bg-surface-container-lowest shadow-xs p-space-xs">
+<button class="w-6 h-6 flex items-center justify-center text-primary hover:bg-surface-container rounded font-bold" onclick="updateQty('qty-pand', -1)">-</button>
+<span class="w-8 text-center font-label-md text-label-md font-bold text-primary" id="qty-pand">1</span>
+<button class="w-6 h-6 flex items-center justify-center text-primary hover:bg-surface-container rounded font-bold" onclick="updateQty('qty-pand', 1)">+</button>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Strip</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Salt Alternate Finder Interactive Tray (Marg ERP F4 Delight) -->
+<div class="mx-gutter-mobile mb-space-sm p-space-sm rounded-xl bg-tertiary-fixed/40 flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-7 h-7 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[16px]">price_change</span>
+</div>
+<div class="min-w-0">
+<p class="font-body-sm text-body-sm font-semibold text-on-surface truncate">Generic Substitute Available: Moxclav 625</p>
+<p class="font-label-sm text-label-sm text-on-tertiary-fixed-variant truncate">Saves patient ₹112.00 | Same Salt Bio-equivalent</p>
+</div>
+</div>
+<button class="px-space-md py-space-xs rounded bg-surface-container-lowest text-primary font-label-sm text-label-sm font-bold flex-shrink-0 hover:bg-primary hover:text-on-primary transition-all">
+      Switch
+    </button>
+</div>
+<!-- Detailed Tax Breakdown Card (Indian Marg Pharmacy Style) -->
+<div class="px-gutter-mobile mb-space-sm">
+<div class="p-space-md rounded-xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">Calculation Ledger</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">HSN: 3004 (Medicaments)</span>
+</div>
+<!-- Quick Metrics Grid -->
+<div class="grid grid-cols-2 gap-space-sm py-space-xs bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Total Items / Qty:</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">3 (4 Strips)</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Subtotal MRP:</span>
+<span class="font-label-md text-label-md font-medium text-on-surface">₹572.00</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Trade Discount:</span>
+<span class="font-label-md text-label-md font-semibold text-secondary">- ₹25.62</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Taxable Value:</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">₹546.38</span>
+</div>
+</div>
+<!-- GST Split Matrix -->
+<div class="flex items-center justify-between py-space-xs px-space-xs">
+<div class="flex items-center gap-space-md">
+<span class="font-label-sm text-label-sm text-on-surface-variant">CGST (6%): <strong class="text-on-surface">₹32.78</strong></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">SGST (6%): <strong class="text-on-surface">₹32.78</strong></span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Round: <strong class="text-on-surface">+₹0.06</strong></span>
+</div>
+<!-- Big Highlighted Grand Total Row -->
+<div class="flex items-center justify-between p-space-sm rounded-lg bg-secondary-container text-on-secondary-container mt-space-xs">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase font-bold tracking-wider">Net Amount Payable</span>
+<span class="font-body-sm text-body-sm opacity-90">Inclusive of all Indian Taxes</span>
+</div>
+<div class="text-right">
+<span class="font-headline-lg-mobile text-headline-lg-mobile font-label-lg font-bold text-secondary">₹612.00</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Payment Mode Selector Tabs -->
+<div class="px-gutter-mobile mb-space-sm flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold">Tender Channel [Alt+P]:</span>
+<div class="grid grid-cols-3 gap-space-xs">
+<button class="tender-btn py-space-sm px-space-xs rounded-lg font-label-sm text-label-sm font-bold flex flex-col items-center gap-space-xs bg-primary text-on-primary shadow-xs transition-all" onclick="selectTender(this, 'cash')">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+<span>Cash (Exact)</span>
+</button>
+<button class="tender-btn py-space-sm px-space-xs rounded-lg font-label-sm text-label-sm font-bold flex flex-col items-center gap-space-xs bg-surface-container-highest text-on-surface hover:bg-surface-container transition-all" onclick="selectTender(this, 'upi')">
+<span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+<span>UPI / QR Dynamic</span>
+</button>
+<button class="tender-btn py-space-sm px-space-xs rounded-lg font-label-sm text-label-sm font-bold flex flex-col items-center gap-space-xs bg-surface-container-highest text-on-surface hover:bg-surface-container transition-all" onclick="selectTender(this, 'khata')">
+<span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+<span>Khata Ledger</span>
+</button>
+</div>
+</div>
+<!-- Primary Execution Call To Action -->
+<div class="px-gutter-mobile pb-space-xl flex flex-col gap-space-xs">
+<button class="w-full py-space-md px-space-lg rounded-xl bg-secondary text-on-secondary font-headline-md-mobile text-headline-md-mobile font-bold flex items-center justify-center gap-space-sm shadow-md active:scale-[0.98] transition-transform" onclick="triggerInvoicePrint()">
+<span class="material-symbols-outlined text-[24px]">local_printshop</span>
+<span class="truncate">F10: Save &amp; Print / WhatsApp (₹612)</span>
+</button>
+<div class="flex items-center justify-between text-on-surface-variant px-space-xs">
+<button class="font-label-sm text-label-sm flex items-center gap-space-xs hover:text-primary">
+<span class="material-symbols-outlined text-[14px]">pause_circle</span>
+        Hold Bill (F6)
+      </button>
+<span class="font-label-sm text-label-sm">Ctrl+P: Thermal 3-Inch Slip</span>
+<button class="font-label-sm text-label-sm flex items-center gap-space-xs hover:text-error">
+<span class="material-symbols-outlined text-[14px]">delete</span>
+        Discard
+      </button>
+</div>
+</div>
+</div>
+<script>
+  function setSaleMode(mode) {
+    const cashBtn = document.getElementById('btnCashSale');
+    const creditBtn = document.getElementById('btnCreditSale');
+    if (mode === 'cash') {
+      cashBtn.className = 'px-space-md py-space-xs rounded font-label-sm text-label-sm font-semibold bg-primary text-on-primary shadow-xs transition-all';
+      creditBtn.className = 'px-space-md py-space-xs rounded font-label-sm text-label-sm font-semibold text-on-surface-variant hover:text-on-surface transition-all';
+    } else {
+      creditBtn.className = 'px-space-md py-space-xs rounded font-label-sm text-label-sm font-semibold bg-primary text-on-primary shadow-xs transition-all';
+      cashBtn.className = 'px-space-md py-space-xs rounded font-label-sm text-label-sm font-semibold text-on-surface-variant hover:text-on-surface transition-all';
+    }
+  }
+
+  function selectTender(targetButton, mode) {
+    const buttons = document.querySelectorAll('.tender-btn');
+    buttons.forEach(btn => {
+      btn.className = 'tender-btn py-space-sm px-space-xs rounded-lg font-label-sm text-label-sm font-bold flex flex-col items-center gap-space-xs bg-surface-container-highest text-on-surface hover:bg-surface-container transition-all';
+    });
+    targetButton.className = 'tender-btn py-space-sm px-space-xs rounded-lg font-label-sm text-label-sm font-bold flex flex-col items-center gap-space-xs bg-primary text-on-primary shadow-xs transition-all';
+  }
+
+  function updateQty(elementId, change) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    let val = parseInt(el.textContent, 10) || 1;
+    val = Math.max(1, val + change);
+    el.textContent = val;
+  }
+
+  function removeItem(cardId) {
+    const card = document.getElementById(cardId);
+    if (card) {
+      card.style.opacity = '0';
+      card.style.transform = 'translateX(20px)';
+      card.style.transition = 'all 0.2s ease-out';
+      setTimeout(() => card.remove(), 200);
+    }
+  }
+
+  function triggerInvoicePrint() {
+    alert("Invoice #MP-9842 saved to GST register! Thermal slip dispatched to counter printer & WhatsApp receipt sent to 98765-43210.");
+  }
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,37,65,0.06)]" data-active-classes="text-primary font-semibold [&amp;_span.icon-pill]:bg-primary-container [&amp;_span.icon-pill]:text-on-primary"><div class="flex justify-around items-center h-16 px-gutter-mobile"><a aria-current="page" class="flex flex-col items-center justify-center w-16 h-full transition-colors text-primary font-semibold [&amp;_span.icon-pill]:bg-primary-container [&amp;_span.icon-pill]:text-on-primary" data-path="pos-billing" href="#"><span class="icon-pill w-10 h-7 flex items-center justify-center rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]">point_of_sale</span></span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">POS Bill</span></a><a class="flex flex-col items-center justify-center w-16 h-full text-on-surface-variant hover:text-on-surface transition-colors" data-path="medicine-and-stock" href="#"><span class="icon-pill w-10 h-7 flex items-center justify-center rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]">medication</span></span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Stock</span></a><a class="flex flex-col items-center justify-center w-16 h-full text-on-surface-variant hover:text-on-surface transition-colors relative" data-path="near-expiry-alerts" href="#"><span class="icon-pill w-10 h-7 flex items-center justify-center rounded-full transition-colors relative"><span class="material-symbols-outlined text-[20px]">event_busy</span><span class="absolute -top-0.5 -right-0.5 px-1 py-px rounded-full bg-error text-on-error font-label-sm text-[9px] leading-tight font-bold">14</span></span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Expiry</span></a><a class="flex flex-col items-center justify-center w-16 h-full text-on-surface-variant hover:text-on-surface transition-colors" data-path="doctor-and-party-ledger" href="#"><span class="icon-pill w-10 h-7 flex items-center justify-center rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]">groups_2</span></span><span class="font-label-sm text-label-sm tracking-tight mt-0.5">Ledger</span></a></div></nav></body></html>

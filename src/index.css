@@ -1,0 +1,436 @@
+@import "tailwindcss";
+
+@theme {
+  --color-surface: #f8fafc;
+  --color-surface-dim: #e2e8f0;
+  --color-surface-bright: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f1f5f9;
+  --color-surface-container: #e8eef4;
+  --color-surface-container-high: #dde5ed;
+  --color-surface-container-highest: #d3dce6;
+  --color-on-surface: #0f172a;
+  --color-on-surface-variant: #475569;
+  --color-inverse-surface: #1e293b;
+  --color-inverse-on-surface: #f1f5f9;
+  --color-outline: #64748b;
+  --color-outline-variant: #cbd5e1;
+  --color-surface-tint: #1d4e78;
+  --color-primary: #0b2e4e;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #0b3b60;
+  --color-on-primary-container: #93c5fd;
+  --color-inverse-primary: #bae6fd;
+  --color-secondary: #047857;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #d1fae5;
+  --color-on-secondary-container: #065f46;
+  --color-tertiary: #431407;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #7c2d12;
+  --color-on-tertiary-container: #fdba74;
+  --color-error: #dc2626;
+  --color-on-error: #ffffff;
+  --color-error-container: #fee2e2;
+  --color-on-error-container: #991b1b;
+  --color-primary-fixed: #e0f2fe;
+  --color-primary-fixed-dim: #bae6fd;
+  --color-on-primary-fixed: #082f49;
+  --color-on-primary-fixed-variant: #0c4a6e;
+  --color-secondary-fixed: #a7f3d0;
+  --color-secondary-fixed-dim: #6ee7b7;
+  --color-on-secondary-fixed: #022c22;
+  --color-on-secondary-fixed-variant: #065f46;
+  --color-tertiary-fixed: #ffedd5;
+  --color-tertiary-fixed-dim: #fed7aa;
+  --color-on-tertiary-fixed: #431407;
+  --color-on-tertiary-fixed-variant: #9a3412;
+  --color-background: #f8fafc;
+  --color-on-background: #0f172a;
+  --color-surface-variant: #e2e8f0;
+
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    overscroll-behavior-x: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea,
+  [role='button'],
+  [tabindex='0'],
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #0b3b60;
+    outline-offset: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 156px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes saleOverlayFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes saleBlinkFlash {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  45% {
+    opacity: 0.28;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes saleCardPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes saleCheckCirclePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes saleRingPulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes saleRingDraw {
+  0% {
+    stroke-dashoffset: 264;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes saleCheckDraw {
+  0% {
+    stroke-dashoffset: 56;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes saleSparkBurst {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scaleY(0.35);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+    transform: translateY(-11px) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scaleY(0.45);
+  }
+}
+
+@keyframes saleAmountRise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes saleProgressSweep {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes billDialogEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes saleRowAddedFlash {
+  0% {
+    background-color: #a7f3d0;
+  }
+  35% {
+    background-color: #d1fae5;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes saleAmountBump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.sale-overlay-fade {
+  animation: saleOverlayFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.sale-blink-flash {
+  animation: saleBlinkFlash 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.sale-card-pop {
+  animation: saleCardPopIn 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.sale-check-circle {
+  animation: saleCheckCirclePop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.sale-ring-pulse {
+  animation: saleRingPulse 880ms cubic-bezier(0.16, 1, 0.3, 1) 80ms forwards;
+}
+
+.sale-ring-pulse-2 {
+  animation: saleRingPulse 980ms cubic-bezier(0.16, 1, 0.3, 1) 240ms forwards;
+}
+
+.sale-ring-stroke {
+  stroke-dasharray: 264;
+  stroke-dashoffset: 264;
+  animation: saleRingDraw 420ms cubic-bezier(0.16, 1, 0.3, 1) 60ms forwards;
+}
+
+.sale-check-path {
+  stroke-dasharray: 56;
+  stroke-dashoffset: 56;
+  animation: saleCheckDraw 340ms cubic-bezier(0.16, 1, 0.3, 1) 210ms forwards;
+}
+
+.sale-spark-tick {
+  animation: saleSparkBurst 660ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+}
+
+.sale-amount-rise {
+  animation: saleAmountRise 340ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+}
+
+.sale-progress-sweep {
+  transform-origin: left center;
+  animation: saleProgressSweep 1450ms linear forwards;
+}
+
+.sale-bill-enter {
+  animation: billDialogEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.sale-row-added {
+  animation: saleRowAddedFlash 1100ms ease-out forwards;
+}
+
+.sale-amount-bump {
+  animation: saleAmountBump 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+  }
+
+  .print-receipt-overlay {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .print-receipt-dialog {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .print-receipt-body {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-a6-invoice {
+    page: a6-landscape;
+    width: 140mm !important;
+    max-width: 140mm !important;
+    min-height: 96mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-a4-invoice {
+    page: a4-portrait;
+    width: 194mm !important;
+    max-width: 194mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-thermal-invoice {
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2mm !important;
+  }
+
+  .print-thermal-invoice.print-thermal-58 {
+    width: 54mm !important;
+    max-width: 54mm !important;
+    padding: 1.5mm !important;
+  }
+}
+
+@page a6-landscape {
+  size: A6 landscape;
+  margin: 4mm;
+}
+
+@page a4-portrait {
+  size: A4 portrait;
+  margin: 8mm;
+}

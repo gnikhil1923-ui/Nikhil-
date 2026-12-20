@@ -1,0 +1,6 @@
+{
+  "name": "Marg Pharma ERP",
+  "description": "Retail pharmacy POS billing, batch-expiry tracking, salt substitute lookup, and statutory Schedule H1 and Khata ledger management.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

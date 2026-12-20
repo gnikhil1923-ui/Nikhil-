@@ -1,0 +1,579 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock &amp; Inventory (Mobile) — Gupta Medical Store</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#006763',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F3F1',
+        'on-primary-container': '#003734',
+        'secondary': '#37608F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EAF1FF',
+        'on-secondary-container': '#00325A',
+        'tertiary': '#914724',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFEDE7',
+        'on-tertiary-container': '#581E00',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#F6FAF9',
+        'on-background': '#171D1C',
+        'surface': '#F6FAF9',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F0F5F3',
+        'surface-container': '#EAEFED',
+        'surface-container-high': '#E4E9E8',
+        'surface-container-highest': '#DFE3E2',
+        'on-surface': '#171D1C',
+        'surface-variant': '#D8E5E3',
+        'on-surface-variant': '#3D4948',
+        'outline': '#6D7A78',
+        'outline-variant': '#BCC9C7',
+        'inverse-surface': '#2C3131',
+        'inverse-on-surface': '#EDF2F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Ubuntu"', 'sans-serif'],
+        'headline': ['"Ubuntu"', 'sans-serif'],
+        'title': ['"Recursive"', 'sans-serif'],
+        'body': ['"Recursive"', 'sans-serif'],
+        'label': ['"Recursive"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@500;700&amp;family=Recursive:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile App Top Bar (identical shell) -->
+    <header class="h-14 bg-surface-container-lowest border-b border-outline-variant px-4 flex items-center justify-between gap-2 sticky top-0 z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_pharmacy</span>
+        </div>
+        <div class="min-w-0">
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight truncate">Gupta Medical</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-success leading-tight">Cloud Synced</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="header-scan-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Scan barcode" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container-low transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_scanner</span>
+        </button>
+        <a href="../pos-billing/POSBilling.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">New Bill</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Scrollable Mobile Content -->
+    <main class="flex-1 p-4 pb-24 flex flex-col gap-5">
+      <!-- Page Title & Actions -->
+      <section class="flex items-center justify-between gap-2">
+        <div>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Stock &amp; Expiry</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">FEFO batches, racks &amp; alerts</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">PO</span>
+          </button>
+          <button id="header-add-batch-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">Add Batch</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Collapsible Summary Section -->
+      <section aria-label="Inventory summary" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Stock Overview</span>
+          <button id="toggle-summary-btn" type="button" aria-expanded="true" aria-controls="stock-summary-grid" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change">
+            <span id="toggle-summary-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility_off</span>
+            <span id="toggle-summary-label">Hide Summary</span>
+          </button>
+        </div>
+
+        <div id="stock-summary-grid" class="grid grid-cols-2 gap-3">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Active SKUs</p>
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums mt-0.5">1,248</p>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Stock Value (MRP)</p>
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums mt-0.5">₹6,84,200</p>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Expiring &lt; 90d</p>
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-warning tabular-nums mt-0.5">7 batches</p>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Low Stock</p>
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-error tabular-nums mt-0.5">4 items</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Search & Filter Chips -->
+      <section class="flex flex-col gap-2.5">
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search medicine, salt, batch, or rack..." class="w-full rounded bg-surface-container-lowest border border-outline-variant pl-9 pr-3 py-2 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-1 focus:ring-primary">
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button type="button" class="px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md whitespace-nowrap">All Stock</button>
+          <button type="button" class="px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-md whitespace-nowrap">Expiry (7)</button>
+          <button type="button" class="px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-md whitespace-nowrap">Low Stock (4)</button>
+          <button type="button" class="px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-md whitespace-nowrap">Clearance</button>
+        </div>
+      </section>
+
+      <!-- Clean Mobile Batch / Medicine Cards -->
+      <section aria-label="Medicine stock list" class="flex flex-col gap-3">
+        <!-- Card 1: Augmentin 625 Duo -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <header class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Augmentin 625 Duo</h3>
+                <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-md whitespace-nowrap">Sch H1</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant mt-0.5">Amoxycillin 500mg + Clavulanic 125mg · GSK</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md whitespace-nowrap shrink-0">In Stock</span>
+          </header>
+
+          <div class="grid grid-cols-3 gap-2 p-2.5 rounded bg-surface-container-low">
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Batch / Exp</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">AUG26B · 08/27</p>
+            </div>
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Rack</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">R-14</p>
+            </div>
+            <div class="text-right">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Available</p>
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">24 Strips</p>
+            </div>
+          </div>
+
+          <footer class="flex items-center justify-between gap-2 text-body-sm">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-md tabular-nums">Retail ₹200.70</span>
+              <span class="text-on-surface-variant tabular-nums">MRP ₹223.00</span>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded bg-surface-container-low text-on-surface font-label text-label-md">Edit</button>
+          </footer>
+        </article>
+
+        <!-- Card 2: Pan-D Capsule -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <header class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Pan-D Capsule</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant mt-0.5">Pantoprazole 40mg + Domperidone 30mg · Alkem</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-md whitespace-nowrap shrink-0">Exp &lt; 90d</span>
+          </header>
+
+          <div class="grid grid-cols-3 gap-2 p-2.5 rounded bg-surface-container-low">
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Batch / Exp</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-warning tabular-nums">PND902 · 02/27</p>
+            </div>
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Rack</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">R-06</p>
+            </div>
+            <div class="text-right">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Available</p>
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">18 Strips</p>
+            </div>
+          </div>
+
+          <footer class="flex items-center justify-between gap-2 text-body-sm">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-md tabular-nums">Retail ₹189.00</span>
+              <span class="text-on-surface-variant tabular-nums">MRP ₹210.00</span>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded bg-warning-container text-on-warning-container font-label text-label-md">Clearance</button>
+          </footer>
+        </article>
+
+        <!-- Card 3: Telma 40 Tablet -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <header class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Telma 40 Tablet</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant mt-0.5">Telmisartan 40mg · Glenmark</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-md whitespace-nowrap shrink-0">Low Stock</span>
+          </header>
+
+          <div class="grid grid-cols-3 gap-2 p-2.5 rounded bg-surface-container-low">
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Batch / Exp</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">TLM408 · 10/27</p>
+            </div>
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Rack</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">R-09</p>
+            </div>
+            <div class="text-right">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Available</p>
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-error tabular-nums">2 Strips</p>
+            </div>
+          </div>
+
+          <footer class="flex items-center justify-between gap-2 text-body-sm">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-md tabular-nums">Retail ₹198.90</span>
+              <span class="text-on-surface-variant tabular-nums">MRP ₹221.00</span>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded bg-primary text-on-primary font-label text-label-md">Reorder</button>
+          </footer>
+        </article>
+
+        <!-- Card 4: Dolo 650 Tablet -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-4 flex flex-col gap-3">
+          <header class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Dolo 650 Tablet</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant mt-0.5">Paracetamol 650mg · Micro Labs</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md whitespace-nowrap shrink-0">In Stock</span>
+          </header>
+
+          <div class="grid grid-cols-3 gap-2 p-2.5 rounded bg-surface-container-low">
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Batch / Exp</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">DL650K · 11/27</p>
+            </div>
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Rack</p>
+              <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">R-02</p>
+            </div>
+            <div class="text-right">
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Available</p>
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">48 Str · 5 Tab</p>
+            </div>
+          </div>
+
+          <footer class="flex items-center justify-between gap-2 text-body-sm">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-md tabular-nums">Retail ₹30.25</span>
+              <span class="text-on-surface-variant tabular-nums">MRP ₹33.60</span>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded bg-surface-container-low text-on-surface font-label text-label-md">Edit</button>
+          </footer>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar (identical shell) -->
+    <nav aria-label="Mobile navigation" class="fixed bottom-0 inset-x-0 bg-surface-container-lowest border-t border-outline-variant px-2 py-1.5 grid grid-cols-5 z-30">
+      <a href="../home-dashboard-mobile/HomeDashboardMobile.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Home</span>
+      </a>
+      <a href="../pos-billing/POSBilling.html" class="flex flex-col items-center justify-center gap-0.5 py-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">point_of_sale</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">POS</span>
+      </a>
+      <a href="../stock-inventory-mobile/StockInventoryMobile.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-1 text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">medication</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Stock</span>
+      </a>
+      <a href="#ledger" class="flex flex-col items-center justify-center gap-0.5 py-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">groups</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Ledger</span>
+      </a>
+      <a href="#reports" class="flex flex-col items-center justify-center gap-0.5 py-1 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">grid_view</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">More</span>
+      </a>
+    </nav>
+    <!-- Floating Add (+) Button & Quick Action Menu -->
+    <div id="fab-backdrop" class="fixed inset-0 bg-on-surface/25 z-30 hidden" aria-hidden="true"></div>
+
+    <div class="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2.5">
+      <!-- Action Menu (opens on + click) -->
+      <div id="fab-menu" role="menu" aria-label="Add stock options" class="hidden flex flex-col items-end gap-2">
+        <button id="open-quick-scan-btn" type="button" role="menuitem" class="flex items-center gap-3 pl-3.5 pr-4 py-2.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface shadow-md hover:bg-surface-container-low transition-colors duration-state-change">
+          <span class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+          </span>
+          <span class="text-left">
+            <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-surface leading-tight whitespace-nowrap">Quick Scan Camera</span>
+            <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant leading-tight whitespace-nowrap">Scan strip or barcode</span>
+          </span>
+        </button>
+
+        <button id="open-add-item-btn" type="button" role="menuitem" class="flex items-center gap-3 pl-3.5 pr-4 py-2.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface shadow-md hover:bg-surface-container-low transition-colors duration-state-change">
+          <span class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">medication</span>
+          </span>
+          <span class="text-left">
+            <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-surface leading-tight whitespace-nowrap">Add New Item</span>
+            <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant leading-tight whitespace-nowrap">Enter medicine &amp; MRP</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Primary + FAB -->
+      <button id="stock-fab-btn" type="button" aria-label="Add stock or scan" aria-expanded="false" aria-controls="fab-menu" class="w-14 h-14 rounded-full bg-primary text-on-primary shadow-lg hover:bg-on-primary-container flex items-center justify-center transition-transform duration-state-change">
+        <span id="stock-fab-icon" class="material-symbols-outlined text-[26px]" aria-hidden="true">add</span>
+      </button>
+    </div>
+
+    <!-- Add New Item Bottom Sheet -->
+    <div id="add-item-modal" role="dialog" aria-modal="true" aria-labelledby="add-item-title" class="fixed inset-0 z-50 hidden flex items-end justify-center bg-on-surface/40">
+      <div class="w-full max-w-md bg-surface-container-lowest rounded-t-2xl border-t border-outline-variant p-4 pb-6 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 id="add-item-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Add New Item</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Add medicine batch to inventory</p>
+          </div>
+          <button type="button" data-close-modal="add-item-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form id="add-item-form" class="flex flex-col gap-3">
+          <div>
+            <label data-design-text-token="label-md" class="block font-label text-label-md text-on-surface-variant mb-1">Medicine Name</label>
+            <input type="text" required placeholder="e.g. Azithral 500 Tablet" class="w-full rounded bg-surface-container-lowest border border-outline-variant px-3 py-2 font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label data-design-text-token="label-md" class="block font-label text-label-md text-on-surface-variant mb-1">Batch No.</label>
+              <input type="text" required placeholder="e.g. AZT904" class="w-full rounded bg-surface-container-lowest border border-outline-variant px-3 py-2 font-mono text-mono-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <div>
+              <label data-design-text-token="label-md" class="block font-label text-label-md text-on-surface-variant mb-1">Expiry (MM/YY)</label>
+              <input type="text" required placeholder="09/27" class="w-full rounded bg-surface-container-lowest border border-outline-variant px-3 py-2 font-mono text-mono-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label data-design-text-token="label-md" class="block font-label text-label-md text-on-surface-variant mb-1">Qty (Strips)</label>
+              <input type="number" min="1" required placeholder="20" class="w-full rounded bg-surface-container-lowest border border-outline-variant px-3 py-2 font-mono text-mono-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <div>
+              <label data-design-text-token="label-md" class="block font-label text-label-md text-on-surface-variant mb-1">Retail (₹)</label>
+              <input type="number" step="0.01" required placeholder="108.00" class="w-full rounded bg-surface-container-lowest border border-outline-variant px-3 py-2 font-mono text-mono-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <div>
+              <label data-design-text-token="label-md" class="block font-label text-label-md text-on-surface-variant mb-1">MRP (₹)</label>
+              <input type="number" step="0.01" required placeholder="120.00" class="w-full rounded bg-surface-container-lowest border border-outline-variant px-3 py-2 font-mono text-mono-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" data-close-modal="add-item-modal" class="flex-1 py-2.5 rounded bg-surface-container-low text-on-surface font-label text-label-lg">Cancel</button>
+            <button type="submit" class="flex-1 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg">Save Item</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Quick Scan Camera Sheet -->
+    <div id="quick-scan-modal" role="dialog" aria-modal="true" aria-labelledby="quick-scan-title" class="fixed inset-0 z-50 hidden flex items-end justify-center bg-on-surface/40">
+      <div class="w-full max-w-md bg-surface-container-lowest rounded-t-2xl border-t border-outline-variant p-4 pb-6 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 id="quick-scan-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Quick Scan Camera</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Align medicine barcode or strip inside frame</p>
+          </div>
+          <button type="button" data-close-modal="quick-scan-modal" aria-label="Close" class="w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="relative h-48 rounded-xl bg-on-surface text-surface flex flex-col items-center justify-center gap-2 overflow-hidden border border-outline-variant">
+          <div class="w-56 h-24 rounded-lg border-2 border-primary-container/90 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[36px] text-primary-container" aria-hidden="true">qr_code_scanner</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-surface/80">Auto-detecting Barcode, Batch &amp; Expiry...</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" data-close-modal="quick-scan-modal" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded bg-surface-container-low text-on-surface font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">flashlight_on</span>
+            <span>Flash</span>
+          </button>
+          <button type="button" id="scan-to-form-btn" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+            <span>Capture &amp; Fill</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var btn = document.getElementById('toggle-summary-btn');
+      var grid = document.getElementById('stock-summary-grid');
+      var icon = document.getElementById('toggle-summary-icon');
+      var label = document.getElementById('toggle-summary-label');
+      if (btn && grid && icon && label) {
+        btn.addEventListener('click', function () {
+          var isHidden = grid.classList.toggle('hidden');
+          btn.setAttribute('aria-expanded', String(!isHidden));
+          icon.textContent = isHidden ? 'visibility' : 'visibility_off';
+          label.textContent = isHidden ? 'Show Summary' : 'Hide Summary';
+        });
+      }
+
+      var fabBtn = document.getElementById('stock-fab-btn');
+      var fabIcon = document.getElementById('stock-fab-icon');
+      var fabMenu = document.getElementById('fab-menu');
+      var fabBackdrop = document.getElementById('fab-backdrop');
+      var addItemModal = document.getElementById('add-item-modal');
+      var quickScanModal = document.getElementById('quick-scan-modal');
+
+      function setFabOpen(open) {
+        if (!fabBtn || !fabIcon || !fabMenu || !fabBackdrop) return;
+        fabMenu.classList.toggle('hidden', !open);
+        fabBackdrop.classList.toggle('hidden', !open);
+        fabBtn.setAttribute('aria-expanded', String(open));
+        fabIcon.textContent = open ? 'close' : 'add';
+      }
+
+      if (fabBtn) {
+        fabBtn.addEventListener('click', function () {
+          var isOpen = fabBtn.getAttribute('aria-expanded') === 'true';
+          setFabOpen(!isOpen);
+        });
+      }
+
+      if (fabBackdrop) {
+        fabBackdrop.addEventListener('click', function () { setFabOpen(false); });
+      }
+
+      var openAddBtn = document.getElementById('open-add-item-btn');
+      var headerAddBatchBtn = document.getElementById('header-add-batch-btn');
+      [openAddBtn, headerAddBatchBtn].forEach(function (el) {
+        if (el && addItemModal) {
+          el.addEventListener('click', function () {
+            setFabOpen(false);
+            addItemModal.classList.remove('hidden');
+          });
+        }
+      });
+
+      var openScanBtn = document.getElementById('open-quick-scan-btn');
+      var headerScanBtn = document.getElementById('header-scan-btn');
+      [openScanBtn, headerScanBtn].forEach(function (el) {
+        if (el && quickScanModal) {
+          el.addEventListener('click', function () {
+            setFabOpen(false);
+            quickScanModal.classList.remove('hidden');
+          });
+        }
+      });
+
+      var scanToFormBtn = document.getElementById('scan-to-form-btn');
+      if (scanToFormBtn && quickScanModal && addItemModal) {
+        scanToFormBtn.addEventListener('click', function () {
+          quickScanModal.classList.add('hidden');
+          addItemModal.classList.remove('hidden');
+        });
+      }
+
+      document.querySelectorAll('[data-close-modal]').forEach(function (closeEl) {
+        closeEl.addEventListener('click', function () {
+          var targetId = closeEl.getAttribute('data-close-modal');
+          var target = targetId ? document.getElementById(targetId) : null;
+          if (target) target.classList.add('hidden');
+        });
+      });
+
+      var addForm = document.getElementById('add-item-form');
+      if (addForm && addItemModal) {
+        addForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          addItemModal.classList.add('hidden');
+          addForm.reset();
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
