@@ -234,6 +234,15 @@ function toCustomerPayload(uid: string, c: Customer, includeCreatedAt = true) {
     lastVisit: clampStr(c.lastVisit, 'Today', 32),
     updatedAt: serverTimestamp(),
   };
+  if (typeof c.defaultDiscPct === 'number' && Number.isFinite(c.defaultDiscPct)) {
+    base.defaultDiscPct = Math.min(100, Math.max(0, c.defaultDiscPct));
+  }
+  if (c.defaultBillTier === 'retail' || c.defaultBillTier === 'doctor') {
+    base.defaultBillTier = c.defaultBillTier;
+  }
+  if (typeof c.rateNote === 'string' && c.rateNote.trim().length > 0) {
+    base.rateNote = c.rateNote.trim().slice(0, 160);
+  }
   if (includeCreatedAt) base.createdAt = serverTimestamp();
   return base;
 }
@@ -762,6 +771,15 @@ export function subscribeToCloudStore(
               creditLimit: data.creditLimit,
               loyaltyPoints: data.loyaltyPoints,
               lastVisit: data.lastVisit,
+              defaultDiscPct:
+                typeof data.defaultDiscPct === 'number' && Number.isFinite(data.defaultDiscPct)
+                  ? data.defaultDiscPct
+                  : undefined,
+              defaultBillTier:
+                data.defaultBillTier === 'retail' || data.defaultBillTier === 'doctor'
+                  ? data.defaultBillTier
+                  : undefined,
+              rateNote: typeof data.rateNote === 'string' ? data.rateNote : undefined,
             };
           });
           handlers.onCustomers(items);
@@ -1635,6 +1653,24 @@ export async function cloudAddCustomer(uid: string, customer: Customer) {
     await setDoc(doc(db, 'stores', uid, 'customers', customer.id), toCustomerPayload(uid, customer, true));
   } catch (err) {
     handleCloudWriteError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function cloudUpdateCustomerRateProfile(
+  uid: string,
+  customerId: string,
+  profile: { defaultDiscPct: number; defaultBillTier: 'retail' | 'doctor'; rateNote: string }
+) {
+  const path = `stores/${uid}/customers/${customerId}`;
+  try {
+    await updateDoc(doc(db, 'stores', uid, 'customers', customerId), {
+      defaultDiscPct: Math.min(100, Math.max(0, Number(profile.defaultDiscPct) || 0)),
+      defaultBillTier: profile.defaultBillTier === 'doctor' ? 'doctor' : 'retail',
+      rateNote: (profile.rateNote ?? '').trim().slice(0, 160),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleCloudWriteError(err, OperationType.UPDATE, path);
   }
 }
 

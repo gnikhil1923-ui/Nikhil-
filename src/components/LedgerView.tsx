@@ -44,7 +44,7 @@ interface LedgerViewProps {
   onGoBack?: () => void;
   closeModalNonce?: number;
   onReceiveCustomerPayment: (customerId: string, amount: number, mode: string) => void;
-  onSettleStockist: (stockistId: string, amount: number) => void;
+  onSettleStockist: (stockistId: string, amount: number, mode?: 'cash' | 'upi') => void;
   onStartBillForCustomer: (customerId: string) => void;
   onAddBatchToBill?: (medicineId: string, batchId: string) => void;
   onCreateDebitNote?: (
@@ -254,6 +254,7 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
     balance: number;
   } | null>(null);
   const [stockistPayInput, setStockistPayInput] = useState('');
+  const [stockistPayMode, setStockistPayMode] = useState<'cash' | 'upi'>('upi');
   const [whatsappNotice, setWhatsappNotice] = useState<string | null>(null);
   const [dailyViewMode, setDailyViewMode] = useState<'items' | 'bills'>('items');
   const [showBillUploadModal, setShowBillUploadModal] = useState<boolean>(
@@ -3123,6 +3124,36 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
                 </div>
               </div>
 
+              <div>
+                <label className="block text-[11px] font-bold text-on-surface-variant mb-1">
+                  Paid From
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStockistPayMode('upi')}
+                    className={`min-h-[38px] rounded-lg border text-[12px] font-bold cursor-pointer transition-colors ${
+                      stockistPayMode === 'upi'
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-surface-container-low text-primary border-outline-variant'
+                    }`}
+                  >
+                    Bank / UPI
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStockistPayMode('cash')}
+                    className={`min-h-[38px] rounded-lg border text-[12px] font-bold cursor-pointer transition-colors ${
+                      stockistPayMode === 'cash'
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-surface-container-low text-primary border-outline-variant'
+                    }`}
+                  >
+                    Cash Register
+                  </button>
+                </div>
+              </div>
+
               <div className="flex gap-2 pt-1">
                 <button
                   type="button"
@@ -3139,7 +3170,7 @@ export const LedgerView: React.FC<LedgerViewProps> = ({
                       Math.max(0, round2(parseFloat(stockistPayInput) || 0))
                     );
                     if (amt <= 0) return;
-                    onSettleStockist(stockistPayTarget.stockistId, amt);
+                    onSettleStockist(stockistPayTarget.stockistId, amt, stockistPayMode);
                     setStockistPayTarget(null);
                   }}
                   className="flex-1 min-h-[42px] rounded-lg bg-primary text-on-primary font-bold text-[13px] cursor-pointer"

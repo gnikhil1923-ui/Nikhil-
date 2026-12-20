@@ -21,7 +21,7 @@ interface BottomNavProps {
 
 const NAV_ITEMS: { id: TabId; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'pos-billing', label: 'Sale', icon: 'point_of_sale' },
+  { id: 'pos-billing', label: 'New Bill', icon: 'point_of_sale' },
   { id: 'medicine-and-stock', label: 'Stock', icon: 'medication' },
   { id: 'purchased', label: 'Purchase', icon: 'local_shipping' },
 ];
@@ -31,10 +31,10 @@ const SETTINGS_MENU_ITEMS: {
   label: string;
   icon: string;
 }[] = [
-  { section: 'invoice', label: 'Invoice & Store Details', icon: 'receipt_long' },
-  { section: 'sales', label: 'Sales & Billing Rules', icon: 'tune' },
-  { section: 'thermal', label: 'Thermal Printer Setup', icon: 'print' },
-  { section: 'prefixes', label: 'Prefixes & Series', icon: 'tag' },
+  { section: 'invoice', label: 'Shop & Bill Details', icon: 'receipt_long' },
+  { section: 'sales', label: 'Billing Rules', icon: 'tune' },
+  { section: 'thermal', label: 'Printer Settings', icon: 'print' },
+  { section: 'prefixes', label: 'Bill Number Series', icon: 'tag' },
   { section: 'account', label: 'Account & Backup', icon: 'person' },
 ];
 
@@ -68,6 +68,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const isMoreActive =
     activeTab === 'doctor-and-party-ledger' ||
     activeTab === 'reports' ||
+    activeTab === 'monthly-analytics' ||
     activeTab === 'expiry-returns' ||
     activeTab === 'stock-audit' ||
     activeTab === 'drug-safety' ||
@@ -98,11 +99,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           <div className="px-4 pt-2.5 pb-2 border-b border-slate-100 shrink-0">
             <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-2" aria-hidden="true" />
             <div className="flex items-center justify-between">
-              <span className="text-[14px] font-extrabold text-[#0b2e4e]">More Options</span>
+              <span className="text-[15px] font-extrabold text-[#0b2e4e]">More Options</span>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                aria-label="Close more menu"
+                aria-label="Close"
                 className="min-h-[38px] min-w-[38px] rounded-xl text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
@@ -116,8 +117,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
             {/* Registers & Tools */}
             <div>
-              <div className="px-2 pb-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                Bills, Registers &amp; Reports
+              <div className="px-2 pb-1.5 text-[11px] font-bold text-slate-400">
+                Bills, Ledger & Reports
               </div>
               <div className="divide-y divide-slate-100">
                 <button
@@ -138,10 +139,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="text-[13.5px] font-semibold truncate">
-                        Sales History &amp; Returns
+                        Bills & Returns
                       </div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        All bills, reprints &amp; Credit Notes
+                        View past bills & process returns
                       </div>
                     </div>
                   </div>
@@ -168,10 +169,40 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="text-[13.5px] font-semibold truncate">
-                        Party &amp; Doctor Ledger
+                        Credit Ledger
                       </div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        Customer Khata &amp; Sch H1 Register
+                        Customer & doctor balances
+                      </div>
+                    </div>
+                  </div>
+                  <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0">
+                    chevron_right
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onSelectTab('monthly-analytics');
+                  }}
+                  className={`w-full min-h-[46px] px-2.5 py-2 rounded-xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                    activeTab === 'monthly-analytics'
+                      ? 'bg-[#0b2e4e]/8 text-[#0b2e4e]'
+                      : 'text-slate-800 hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="material-symbols-outlined text-[20px] text-[#006763] shrink-0">
+                      trending_up
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-semibold truncate">
+                        Monthly Profit & Graphs
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        Sales, profit & purchase charts
                       </div>
                     </div>
                   </div>
@@ -198,10 +229,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="text-[13.5px] font-semibold truncate">
-                        GST &amp; Cashbook (Galla)
+                        Cash & GST Reports
                       </div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        GSTR-1/2/3B &amp; Daily Counter Cash
+                        Daily cash drawer & tax summary
                       </div>
                     </div>
                   </div>
@@ -214,32 +245,32 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   [
                     {
                       id: 'expiry-returns' as TabId,
-                      label: 'Expiry Returns & Claims',
-                      sub: 'Distributor return sheet & claim status',
+                      label: 'Expiry Returns',
+                      sub: 'Return old stock to distributor',
                       icon: 'assignment_return',
                     },
                     {
                       id: 'stock-audit' as TabId,
-                      label: 'Stock Audit & Rack Tally',
-                      sub: 'Rack-wise physical count milayein',
+                      label: 'Stock Audit',
+                      sub: 'Count & match rack inventory',
                       icon: 'fact_check',
                     },
                     {
                       id: 'drug-safety' as TabId,
-                      label: 'Salt Safety & Interaction',
-                      sub: 'Duplicate salt & combo check',
+                      label: 'Drug Safety Check',
+                      sub: 'Check duplicate salts',
                       icon: 'health_and_safety',
                     },
                     {
                       id: 'price-alerts' as TabId,
-                      label: 'Margins & Dead Stock',
-                      sub: 'Loss alerts & better-margin swaps',
+                      label: 'Margin & Slow Stock',
+                      sub: 'Loss alerts & slow items',
                       icon: 'monitoring',
                     },
                     {
                       id: 'activity-log' as TabId,
-                      label: 'Activity & Audit Log',
-                      sub: 'Store actions & staff timeline',
+                      label: 'Activity Log',
+                      sub: 'Bills & edit history',
                       icon: 'history',
                     },
                   ] as const
@@ -287,7 +318,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     <div className="min-w-0">
                       <div className="text-[13.5px] font-semibold truncate">Expiry Watch</div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        Expired, 1M / 3M / 6M stock
+                        Expiring & near-expiry stock
                       </div>
                     </div>
                   </div>
@@ -321,7 +352,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                           Barcode / Rx Scanner
                         </div>
                         <div className="text-[11px] text-slate-500 truncate">
-                          Scan medicine strip or QR
+                          Scan medicine strip or QR code
                         </div>
                       </div>
                     </div>
@@ -346,10 +377,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                       </span>
                       <div className="min-w-0">
                         <div className="text-[13.5px] font-semibold truncate text-[#003734]">
-                          AI Prescription Reader (Rx)
+                          Read Prescription
                         </div>
                         <div className="text-[11px] text-slate-500 truncate">
-                          Parcha photo se dawai &amp; stock check karein
+                          Check stock from photo
                         </div>
                       </div>
                     </div>
@@ -364,8 +395,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             {/* Cloud Sync */}
             {onOpenCloudSync && (
               <div>
-                <div className="px-2 pb-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                  Cloud Sync
+                <div className="px-2 pb-1.5 text-[11px] font-bold text-slate-400">
+                  Backup & Layout
                 </div>
                 <div className="divide-y divide-slate-100">
                   <button
@@ -388,12 +419,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                         <div className="text-[13.5px] font-semibold truncate">
                           {cloudUserEmail
                             ? connectedDevicesCount > 1
-                              ? `Cloud Sync (${connectedDevicesCount} Devices)`
-                              : 'Cloud Sync Active'
-                            : 'Cloud Login & Sync'}
+                              ? `Sync Active (${connectedDevicesCount} devices)`
+                              : 'Sync Active'
+                            : 'Sign In & Backup'}
                         </div>
                         <div className="text-[11px] text-slate-500 truncate">
-                          {cloudUserEmail || 'Back up & sync across 2 devices'}
+                          {cloudUserEmail || 'Sync data across all devices'}
                         </div>
                       </div>
                     </div>
@@ -406,28 +437,32 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     <div className="px-2.5 py-2.5 flex items-center justify-between gap-2">
                       <div>
                         <div className="text-[13px] font-semibold text-slate-800">
-                          App Interface Mode
+                          Screen Size
                         </div>
                         <div className="text-[11px] text-slate-500">
-                          Switch between Mobile App &amp; Desktop ERP
+                          Phone or desktop layout
                         </div>
                       </div>
                       <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-0.5 shrink-0">
-                        {(['auto', 'mobile', 'desktop'] as const).map((m) => (
+                        {([
+                          { id: 'auto', label: 'Auto' },
+                          { id: 'mobile', label: 'Phone' },
+                          { id: 'desktop', label: 'Desktop' },
+                        ] as const).map((m) => (
                           <button
-                            key={m}
+                            key={m.id}
                             type="button"
                             onClick={() => {
-                              onChangeUiMode(m);
+                              onChangeUiMode(m.id);
                               setMoreOpen(false);
                             }}
-                            className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold uppercase cursor-pointer ${
-                              uiMode === m
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                              uiMode === m.id
                                 ? 'bg-[#0b2e4e] text-white'
                                 : 'text-slate-600'
                             }`}
                           >
-                            {m}
+                            {m.label}
                           </button>
                         ))}
                       </div>
@@ -440,7 +475,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             {/* Settings */}
             <div>
               <div className="px-2 pb-1.5 flex items-center justify-between">
-                <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-bold text-slate-400">
                   Settings
                 </span>
                 <button
@@ -449,9 +484,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                     setMoreOpen(false);
                     onOpenSettings(null);
                   }}
-                  className="font-mono text-[11px] font-semibold text-[#0b2e4e] hover:underline cursor-pointer"
+                  className="text-[11.5px] font-semibold text-[#0b2e4e] hover:underline cursor-pointer"
                 >
-                  Open All
+                  View All
                 </button>
               </div>
               <div className="divide-y divide-slate-100">

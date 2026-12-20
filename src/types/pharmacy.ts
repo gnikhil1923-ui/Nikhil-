@@ -6,6 +6,7 @@ export type TabId =
   | 'doctor-and-party-ledger'
   | 'purchased'
   | 'reports'
+  | 'monthly-analytics'
   | 'expiry-returns'
   | 'stock-audit'
   | 'drug-safety'
@@ -173,6 +174,9 @@ export interface Customer {
   creditLimit: number;
   loyaltyPoints: number;
   lastVisit: string;
+  defaultDiscPct?: number;
+  defaultBillTier?: BillTier;
+  rateNote?: string;
   transactions: {
     id: string;
     date: string;

@@ -21,6 +21,7 @@ import { PosBillingView } from './components/PosBillingView';
 import { PosQuickAddModal, PosQuickAddSeed, InstantPosAddPayload } from './components/PosQuickAddModal';
 import { PrescriptionScannerModal } from './components/PrescriptionScannerModal';
 import { QuickActionId, QuickFinderModal } from './components/QuickFinderModal';
+import { MonthlyAnalyticsView } from './components/MonthlyAnalyticsView';
 import { ReportsView } from './components/ReportsView';
 import { SaleSuccessOverlay } from './components/SaleSuccessOverlay';
 import { CreateSalesReturnPayload, SalesView } from './components/SalesView';
@@ -91,6 +92,7 @@ import {
   cloudSaveStoreConfig,
   cloudSettleStockist,
   cloudUpdateBatchAndRack,
+  cloudUpdateCustomerRateProfile,
   cloudUpdateMedicineSalts,
   cloudUpdateStoreMeta,
   createStorePairingCode,
@@ -118,6 +120,13 @@ import {
   saveLedgerProfile,
 } from './utils/ledgerProfiles';
 import { buildSaltGroupKey, isMissingOrPlaceholderSalt } from './utils/saltLookup';
+import { CustomerMedicineMemory } from './utils/customerRates';
+import {
+  loadLooseZeroStrDefault,
+  pickBestBatchForFastAdd,
+  saveLooseZeroStrDefault,
+} from './utils/fastMedicines';
+import { ComboBillItemSelection, ComboQuickBillModal } from './components/ComboQuickBillModal';
 import {
   playAddItemPopSound,
   playSaleSuccessSound,
@@ -432,6 +441,7 @@ const VALID_TAB_IDS = new Set<TabId>([
   'doctor-and-party-ledger',
   'purchased',
   'reports',
+  'monthly-analytics',
   'expiry-returns',
   'stock-audit',
   'drug-safety',
@@ -824,7 +834,12 @@ export default function App() {
   const [focusLineRequest, setFocusLineRequest] = useState<{
     lineId: string;
     nonce: number;
+    field?: 'strips' | 'loose';
   } | null>(null);
+  const [looseZeroStrDefault, setLooseZeroStrDefault] = useState<boolean>(() =>
+    loadLooseZeroStrDefault(null)
+  );
+  const [comboModalGroupId, setComboModalGroupId] = useState<string | null>(null);
   const [focusFieldRequest, setFocusFieldRequest] = useState<{
     field: 'bill-discount' | 'cash-given';
     nonce: number;
@@ -996,6 +1011,9 @@ export default function App() {
           break;
         case 'price-alerts':
           pushNavSnapshot((cur) => ({ ...cur, tab: 'price-alerts' }));
+          break;
+        case 'monthly-analytics':
+          pushNavSnapshot((cur) => ({ ...cur, tab: 'monthly-analytics' }));
           break;
         case 'activity-log':
           pushNavSnapshot((cur) => ({ ...cur, tab: 'activity-log' }));
@@ -2172,7 +2190,17 @@ export default function App() {
   );
 
   const handleAddToCart = useCallback(
-    (medicineId: string, batchId: string, strips = 1) => {
+    (
+      medicineId: string,
+      batchId: string,
+      strips = 1,
+      opts?: {
+        looseTabs?: number;
+        customRate?: number;
+        discPct?: number;
+        forceExactQty?: boolean;
+      }
+    ) => {
       const med = medicines.find((m) => m.id === medicineId);
       const batch = batches.find((b) => b.id === batchId);
       if (!med || !batch) return;
@@ -2188,12 +2216,49 @@ export default function App() {
       const targetLineId =
         existing?.lineId ?? `line-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-      const startLooseOnly =
+      const canLoose = med.packSize > 1 && appSettings.sales.allowLooseTabletBilling;
+      const startLooseOnlyByStock =
+        !opts?.forceExactQty &&
         strips === 1 &&
         batch.stripsInStock === 0 &&
         batch.looseTabsInStock > 0 &&
-        med.packSize > 1 &&
-        appSettings.sales.allowLooseTabletBilling;
+        canLoose;
+      const startZeroDraftByMode =
+        !opts?.forceExactQty && !startLooseOnlyByStock && canLoose && looseZeroStrDefault;
+
+      const addStrips = opts?.forceExactQty
+        ? Math.max(0, strips)
+        : startLooseOnlyByStock || startZeroDraftByMode
+          ? 0
+          : Math.max(1, strips);
+      const addLooseTabs = opts?.forceExactQty
+        ? canLoose
+          ? Math.max(0, opts.looseTabs ?? 0)
+          : 0
+        : startLooseOnlyByStock
+          ? 1
+          : 0;
+
+      // Priority: explicit item discPct (e.g. from customer's last bill) > customer fixed off > batch default
+      const custFixedDisc =
+        customer.id !== WALKIN_CUSTOMER_ID && typeof customer.defaultDiscPct === 'number'
+          ? customer.defaultDiscPct
+          : 0;
+      const resolvedDiscPct =
+        typeof opts?.discPct === 'number' && Number.isFinite(opts.discPct)
+          ? Math.min(100, Math.max(0, opts.discPct))
+          : custFixedDisc > 0
+            ? Math.min(100, Math.max(0, custFixedDisc))
+            : billTier === 'retail'
+              ? batch.defaultDiscPct
+              : 0;
+
+      const resolvedCustomRate =
+        typeof opts?.customRate === 'number' &&
+        Number.isFinite(opts.customRate) &&
+        opts.customRate > 0
+          ? opts.customRate
+          : undefined;
 
       setCart((prev) => {
         const existingIdx = prev.findIndex(
@@ -2202,9 +2267,13 @@ export default function App() {
         if (existingIdx >= 0) {
           return prev.map((line, idx) =>
             idx === existingIdx
-              ? startLooseOnly
-                ? { ...line, looseTabs: line.looseTabs + 1 }
-                : { ...line, strips: line.strips + strips }
+              ? {
+                  ...line,
+                  strips: line.strips + addStrips,
+                  looseTabs: line.looseTabs + addLooseTabs,
+                  ...(resolvedCustomRate !== undefined ? { customRate: resolvedCustomRate } : {}),
+                  ...(opts?.discPct !== undefined ? { discPct: resolvedDiscPct } : {}),
+                }
               : line
           );
         }
@@ -2214,28 +2283,42 @@ export default function App() {
             lineId: targetLineId,
             medicineId,
             batchId,
-            strips: startLooseOnly ? 0 : strips,
-            looseTabs: startLooseOnly ? 1 : 0,
-            discPct: billTier === 'retail' ? batch.defaultDiscPct : 0,
+            strips: addStrips,
+            looseTabs: addLooseTabs,
+            discPct: resolvedDiscPct,
             discMode: 'pct',
             discAmt: 0,
+            ...(resolvedCustomRate !== undefined ? { customRate: resolvedCustomRate } : {}),
           },
         ];
       });
       setFocusedCartLineId(targetLineId);
-      setFocusLineRequest({ lineId: targetLineId, nonce: Date.now() });
+      setFocusLineRequest({
+        lineId: targetLineId,
+        nonce: Date.now(),
+        field: addStrips === 0 && canLoose ? 'loose' : 'strips',
+      });
       playAddItemPopSound(appSettings.sales.saleSuccessSound !== false);
       triggerTapHaptic();
       showToast(
-        `Added ${med.name} (Batch #${batch.batchNo}) at ${
-          billTier === 'doctor' ? 'Wholesale' : 'Retail'
-        } rate`
+        resolvedCustomRate !== undefined
+          ? `Added ${med.name} at last rate ₹${resolvedCustomRate}${
+              resolvedDiscPct > 0 ? ` (${resolvedDiscPct}% off)` : ''
+            }`
+          : startZeroDraftByMode || (opts?.forceExactQty && addStrips === 0 && addLooseTabs === 0)
+            ? `Added ${med.name} — Loose qty type karein (0 Str)`
+            : `Added ${med.name} (Batch #${batch.batchNo})${
+                resolvedDiscPct > 0 ? ` · ${resolvedDiscPct}% off` : ''
+              }`
       );
     },
     [
       medicines,
       batches,
       billTier,
+      customer.id,
+      customer.defaultDiscPct,
+      looseZeroStrDefault,
       appSettings.sales.blockExpiredBatchSale,
       appSettings.sales.allowLooseTabletBilling,
       appSettings.sales.saleSuccessSound,
@@ -2266,7 +2349,7 @@ export default function App() {
           }
 
           if (nextStrips < 0) nextStrips = 0;
-          if (nextStrips === 0 && nextTabs === 0) {
+          if (nextStrips === 0 && nextTabs === 0 && !looseZeroStrDefault) {
             nextStrips = 1;
           }
 
@@ -2274,7 +2357,7 @@ export default function App() {
         })
       );
     },
-    [medicines]
+    [medicines, looseZeroStrDefault]
   );
 
   const handleSetLineQty = useCallback(
@@ -2294,7 +2377,7 @@ export default function App() {
             nextTabs = nextTabs % packSize;
           }
 
-          if (nextStrips === 0 && nextTabs === 0) {
+          if (nextStrips === 0 && nextTabs === 0 && !looseZeroStrDefault) {
             if (packSize > 1 && appSettings.sales.allowLooseTabletBilling) {
               nextTabs = 1;
             } else {
@@ -2306,7 +2389,7 @@ export default function App() {
         })
       );
     },
-    [medicines, appSettings.sales.allowLooseTabletBilling]
+    [medicines, appSettings.sales.allowLooseTabletBilling, looseZeroStrDefault]
   );
 
   const handleUpdateLineRate = useCallback((lineId: string, rate: number | undefined) => {
@@ -2850,8 +2933,126 @@ export default function App() {
     currentActorName,
   ]);
 
+  const handleSaveCustomerRateProfile = useCallback(
+    (
+      customerId: string,
+      profile: { defaultDiscPct: number; defaultBillTier: BillTier; rateNote: string }
+    ) => {
+      const cleanDisc = Math.min(100, Math.max(0, Number(profile.defaultDiscPct) || 0));
+      const cleanNote = (profile.rateNote ?? '').trim().slice(0, 160);
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.id === customerId
+            ? {
+                ...c,
+                defaultDiscPct: cleanDisc,
+                defaultBillTier: profile.defaultBillTier,
+                rateNote: cleanNote,
+              }
+            : c
+        )
+      );
+      if (customerId === selectedCustomerId) {
+        setBillTier(profile.defaultBillTier);
+        if (cleanDisc > 0) {
+          setCart((prev) => prev.map((line) => ({ ...line, discPct: cleanDisc })));
+        }
+      }
+      if (isCloudSynced && activeStoreId && customerId !== WALKIN_CUSTOMER_ID) {
+        void cloudUpdateCustomerRateProfile(activeStoreId, customerId, {
+          defaultDiscPct: cleanDisc,
+          defaultBillTier: profile.defaultBillTier,
+          rateNote: cleanNote,
+        });
+      }
+      showToast(
+        `Saved rate profile${cleanDisc > 0 ? ` (${cleanDisc}% off)` : ''}${
+          isCloudSynced ? ' & synced to cloud' : ''
+        }`
+      );
+    },
+    [selectedCustomerId, isCloudSynced, activeStoreId, showToast]
+  );
+
+  const handleRepeatCustomerLastBill = useCallback(
+    (items: CustomerMedicineMemory[]) => {
+      let addedCount = 0;
+      for (const mem of items) {
+        const med = medicines.find((m) => m.id === mem.medicineId);
+        if (!med) continue;
+        const batch = pickBestBatchForFastAdd(
+          batches,
+          med.id,
+          appSettings.sales.blockExpiredBatchSale
+        );
+        if (!batch) continue;
+        handleAddToCart(med.id, batch.id, mem.lastStrips, {
+          looseTabs: mem.lastLooseTabs,
+          customRate: mem.lastUnitRate ?? undefined,
+          discPct: mem.lastDiscPct,
+          forceExactQty: true,
+        });
+        addedCount += 1;
+      }
+      if (addedCount > 0) {
+        showToast(`Repeated ${addedCount} medicine(s) at ${customer.name}'s last rates`);
+      } else {
+        showToast('No items from last bill are currently in stock');
+      }
+    },
+    [
+      medicines,
+      batches,
+      appSettings.sales.blockExpiredBatchSale,
+      handleAddToCart,
+      customer.name,
+      showToast,
+    ]
+  );
+
+  const handleToggleLooseZeroStrDefault = useCallback(() => {
+    setLooseZeroStrDefault((prev) => {
+      const next = !prev;
+      saveLooseZeroStrDefault(next, activeStoreId);
+      showToast(
+        next
+          ? '0 Strip mode ON — tablet add karne par Strip 0 rahegi, seedha Loose type karein'
+          : '0 Strip mode OFF — medicines 1 Strip se add hongi'
+      );
+      return next;
+    });
+  }, [activeStoreId, showToast]);
+
+  const handleConfirmComboBill = useCallback(
+    (items: ComboBillItemSelection[], billDate: string) => {
+      for (const item of items) {
+        handleAddToCart(item.med.id, item.batch.id, item.strips, {
+          looseTabs: item.looseTabs,
+          forceExactQty: true,
+        });
+      }
+      navigateToSalesBilling();
+      showToast(
+        `Added ${items.length} group item(s)${billDate ? ` · Date ${billDate}` : ''} — payment lein & save karein`
+      );
+    },
+    [handleAddToCart, navigateToSalesBilling, showToast]
+  );
+
+  useEffect(() => {
+    setLooseZeroStrDefault(loadLooseZeroStrDefault(activeStoreId));
+  }, [activeStoreId]);
+
   const handleSaveAndPrintClick = useCallback(() => {
     if (cart.length === 0) return;
+    const zeroQtyLine = cart.find((line) => (line.strips || 0) <= 0 && (line.looseTabs || 0) <= 0);
+    if (zeroQtyLine) {
+      const zeroMed = medicines.find((m) => m.id === zeroQtyLine.medicineId);
+      setFocusedCartLineId(zeroQtyLine.lineId);
+      setFocusLineRequest({ lineId: zeroQtyLine.lineId, nonce: Date.now(), field: 'loose' });
+      showToast(`Qty enter karein: ${zeroMed?.name ?? 'Item'} (Loose ya Strip 0 hai)`);
+      return;
+    }
     if (
       appSettings.sales.enforceCreditLimit &&
       (saleMode === 'credit' || tenderChannel === 'khata') &&
@@ -2870,7 +3071,8 @@ export default function App() {
       finalizeInvoice();
     }
   }, [
-    cart.length,
+    cart,
+    medicines,
     appSettings.sales.enforceCreditLimit,
     saleMode,
     tenderChannel,
@@ -4078,6 +4280,13 @@ export default function App() {
             s.supplierName.trim().toLowerCase() === billInfo.supplierName.toLowerCase() &&
             s.invoiceNo.trim().toLowerCase() === billInfo.invoiceNo.toLowerCase()
         );
+        const settledDaybookEntries: DaybookEntry[] = [];
+        const nowForPaid = new Date();
+        const paidDateKey = getLocalDateKey(nowForPaid);
+        const paidTimeLabel = nowForPaid.toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
         if (existingIdx >= 0 && nextStockistsList[existingIdx].status !== 'settled') {
           const existing = nextStockistsList[existingIdx];
           const updatedAmount = round2(existing.amount + billInfo.amount);
@@ -4114,6 +4323,18 @@ export default function App() {
           if (needsStep2PaidUpdate) {
             settledUpdatedStockists.push(updated);
             settledBillCount += 1;
+            const deltaPaid = round2(Math.max(0, nextPaidAmount - existing.paidAmount));
+            if (deltaPaid > 0) {
+              settledDaybookEntries.push({
+                id: `db-stk-${Date.now()}-${settledDaybookEntries.length}`,
+                dateKey: paidDateKey,
+                timeLabel: paidTimeLabel,
+                title: `Paid Distributor: ${billInfo.supplierName} (#${billInfo.invoiceNo})`.slice(0, 160),
+                category: 'cash-out',
+                mode: 'upi',
+                amount: deltaPaid,
+              });
+            }
           } else if (billInfo.markSettled && nextStatus === 'settled') {
             settledBillCount += 1;
           }
@@ -4141,6 +4362,23 @@ export default function App() {
           createdStockists.push(newStk);
           if (billInfo.markSettled && billInfo.amount > 0) {
             settledBillCount += 1;
+            settledDaybookEntries.push({
+              id: `db-stk-${Date.now()}-${settledDaybookEntries.length}-new`,
+              dateKey: paidDateKey,
+              timeLabel: paidTimeLabel,
+              title: `Paid Distributor: ${billInfo.supplierName} (#${billInfo.invoiceNo})`.slice(0, 160),
+              category: 'cash-out',
+              mode: 'upi',
+              amount: round2(billInfo.amount),
+            });
+          }
+        }
+        if (settledDaybookEntries.length > 0) {
+          setDaybookEntries((prev) => [...settledDaybookEntries, ...prev]);
+          if (isCloudSynced && activeStoreId) {
+            settledDaybookEntries.forEach((entry) => {
+              void cloudAddDaybookEntry(activeStoreId, entry);
+            });
           }
         }
       });
@@ -4257,9 +4495,11 @@ export default function App() {
   );
 
   const handleSettleStockist = useCallback(
-    (stockistId: string, amount: number) => {
+    (stockistId: string, amount: number, mode: 'cash' | 'upi' = 'upi') => {
+      const cleanAmt = round2(Math.max(0, amount));
+      if (cleanAmt <= 0) return;
       const target = stockists.find((s) => s.id === stockistId);
-      const nextPaid = (target?.paidAmount ?? 0) + amount;
+      const nextPaid = round2((target?.paidAmount ?? 0) + cleanAmt);
       const nextStatus: 'partial' | 'settled' =
         target && nextPaid >= target.amount ? 'settled' : 'partial';
 
@@ -4268,16 +4508,34 @@ export default function App() {
           s.id === stockistId
             ? {
                 ...s,
-                paidAmount: s.paidAmount + amount,
-                status: s.paidAmount + amount >= s.amount ? 'settled' : 'partial',
+                paidAmount: round2(s.paidAmount + cleanAmt),
+                status: s.paidAmount + cleanAmt >= s.amount ? 'settled' : 'partial',
               }
             : s
         )
       );
+
+      const now = new Date();
+      const supplierLabel = target?.supplierName?.trim() || 'Distributor';
+      const invSuffix = target?.invoiceNo?.trim() ? ` (#${target.invoiceNo.trim()})` : '';
+      const outEntry: DaybookEntry = {
+        id: `db-stk-${Date.now()}`,
+        dateKey: getLocalDateKey(now),
+        timeLabel: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        title: `Paid Distributor: ${supplierLabel}${invSuffix}`.slice(0, 160),
+        category: 'cash-out',
+        mode,
+        amount: cleanAmt,
+      };
+      setDaybookEntries((prev) => [outEntry, ...prev]);
+
       if (isCloudSynced && activeStoreId) {
         void cloudSettleStockist(activeStoreId, stockistId, nextPaid, nextStatus);
+        void cloudAddDaybookEntry(activeStoreId, outEntry);
       }
-      showToast(`Stockist payment of ${formatINR(amount)} recorded`);
+      showToast(
+        `Paid ${formatINR(cleanAmt)} (${mode === 'cash' ? 'Cash' : 'Bank/UPI'}) · Added to Daybook`
+      );
     },
     [stockists, isCloudSynced, activeStoreId, showToast]
   );
@@ -5413,6 +5671,8 @@ export default function App() {
               onOpenCloudSync={() => setCloudModalOpen(true)}
               onOpenCashTally={openCashTallyFromHome}
               onOpenRxScanner={() => setRxScannerOpen(true)}
+              onOpenMonthlyAnalytics={() => navigateToTab('monthly-analytics')}
+              onOpenComboGroup={(grpId) => setComboModalGroupId(grpId)}
             />
           ) : (
             <HomeDashboardView
@@ -5493,6 +5753,8 @@ export default function App() {
               onViewBill={handleViewSavedBill}
               onOpenCashTally={openCashTallyFromHome}
               onOpenRxScanner={() => setRxScannerOpen(true)}
+              onOpenMonthlyAnalytics={() => navigateToTab('monthly-analytics')}
+              onOpenComboGroup={(grpId) => setComboModalGroupId(grpId)}
             />
           ))}
 
@@ -5600,6 +5862,13 @@ export default function App() {
               onScanBarcode={handleScanBarcode}
               appSettings={appSettings}
               forceMobileView={isMobileApp}
+              storeId={activeStoreId}
+              salesHistory={mergedSalesHistory}
+              looseZeroStrDefault={looseZeroStrDefault}
+              onToggleLooseZeroStrDefault={handleToggleLooseZeroStrDefault}
+              onSaveCustomerRateProfile={handleSaveCustomerRateProfile}
+              onRepeatCustomerLastBill={handleRepeatCustomerLastBill}
+              onOpenComboGroup={(grpId) => setComboModalGroupId(grpId)}
             />
           </>
         )}
@@ -5756,6 +6025,37 @@ export default function App() {
               navigateOrPopTo((cur) => ({ ...cur, reportsSubTab }))
             }
             openCashTallyNonce={openCashTallyNonce}
+          />
+        )}
+
+        {activeTab === 'monthly-analytics' && (
+          <MonthlyAnalyticsView
+            storeName={appSettings.invoice.storeName}
+            medicines={medicines}
+            batches={batches}
+            sales={mergedSalesHistory}
+            salesReturns={salesReturns}
+            stockists={stockists}
+            debitNotes={debitNotes}
+            customers={customers}
+            daybookEntries={daybookEntries}
+            openingCash={openingCash}
+            openingBank={openingBank}
+            onOpenCashTally={openCashTallyFromHome}
+            onOpenDaybook={() =>
+              pushNavSnapshot((cur) => ({
+                ...cur,
+                tab: 'reports',
+                reportsSubTab: 'daybook',
+              }))
+            }
+            onOpenAllSales={() =>
+              pushNavSnapshot((cur) => ({
+                ...cur,
+                tab: 'sales',
+                salesSubTab: 'sales',
+              }))
+            }
           />
         )}
 
@@ -6018,7 +6318,20 @@ export default function App() {
                 ? extractIndianMobile10(target.phone) || ''
                 : ''
             );
-            showToast('Updated buyer / party on bill');
+            if (target && target.id !== WALKIN_CUSTOMER_ID) {
+              if (target.defaultBillTier === 'doctor' || target.defaultBillTier === 'retail') {
+                setBillTier(target.defaultBillTier);
+              }
+              const fixedOff =
+                typeof target.defaultDiscPct === 'number' ? target.defaultDiscPct : 0;
+              showToast(
+                `${target.name}${fixedOff > 0 ? ` · ${fixedOff}% Fixed Off` : ''}${
+                  target.rateNote ? ` · ${target.rateNote}` : ''
+                }`
+              );
+            } else {
+              showToast('Updated buyer / party on bill');
+            }
           }}
           onAddCustomer={(name, phone) => {
             const newCust: Customer = {
@@ -6160,6 +6473,19 @@ export default function App() {
           onTriggerAction={handleQuickAction}
         />
       )}
+
+      <ComboQuickBillModal
+        isOpen={Boolean(comboModalGroupId)}
+        initialGroupId={comboModalGroupId ?? undefined}
+        storeId={activeStoreId}
+        medicines={medicines}
+        batches={batches}
+        billTier={billTier}
+        blockExpiredSale={appSettings.sales.blockExpiredBatchSale}
+        onClose={() => setComboModalGroupId(null)}
+        onConfirmAdd={handleConfirmComboBill}
+        onOpenQuickAdd={openPosQuickAdd}
+      />
     </div>
   );
 }

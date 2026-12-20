@@ -183,7 +183,8 @@ service cloud.firestore {
           'id', 'ownerId', 'name', 'phone', 'khataBalance', 'creditLimit', 'loyaltyPoints', 'lastVisit', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'ownerId', 'name', 'phone', 'khataBalance', 'creditLimit', 'loyaltyPoints', 'lastVisit', 'createdAt', 'updatedAt'
+          'id', 'ownerId', 'name', 'phone', 'khataBalance', 'creditLimit', 'loyaltyPoints', 'lastVisit',
+          'defaultDiscPct', 'defaultBillTier', 'rateNote', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
@@ -194,6 +195,9 @@ service cloud.firestore {
         isValidNonNegNumber(data.creditLimit) &&
         isValidNonNegNumber(data.loyaltyPoints) &&
         data.lastVisit is string && data.lastVisit.size() >= 1 && data.lastVisit.size() <= 32 &&
+        (!('defaultDiscPct' in data) || (isValidNonNegNumber(data.defaultDiscPct) && data.defaultDiscPct <= 100)) &&
+        (!('defaultBillTier' in data) || (data.defaultBillTier is string && data.defaultBillTier.size() <= 16 && data.defaultBillTier in ['retail', 'doctor'])) &&
+        (!('rateNote' in data) || (data.rateNote is string && data.rateNote.size() <= 160)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -663,7 +667,9 @@ service cloud.firestore {
             // Action: Bill posted to customer (khata + loyalty + lastVisit)
             incoming().diff(existing()).affectedKeys().hasOnly(['khataBalance', 'loyaltyPoints', 'lastVisit', 'updatedAt']) ||
             // Action: Khata payment received
-            incoming().diff(existing()).affectedKeys().hasOnly(['khataBalance', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['khataBalance', 'updatedAt']) ||
+            // Action: Customer / Doctor fixed discount & rate note update
+            incoming().diff(existing()).affectedKeys().hasOnly(['defaultDiscPct', 'defaultBillTier', 'rateNote', 'updatedAt'])
           );
 
         allow delete: if isValidId(customerId) && hasStoreAccess(storeId) && existing().ownerId == storeId;

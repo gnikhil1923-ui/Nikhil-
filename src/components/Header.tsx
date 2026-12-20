@@ -30,52 +30,58 @@ interface HeaderProps {
 
 const PRIMARY_TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'medicine-and-stock', label: 'Stock', icon: 'medication' },
   { id: 'sales', label: 'Sales', icon: 'receipt_long' },
-  { id: 'purchased', label: 'Purchased', icon: 'local_shipping' },
+  { id: 'medicine-and-stock', label: 'Stock', icon: 'medication' },
+  { id: 'purchased', label: 'Purchase', icon: 'local_shipping' },
 ];
 
 const DRAWER_SECONDARY_TABS: { id: TabId; label: string; sub: string; icon: string }[] = [
   {
+    id: 'doctor-and-party-ledger',
+    label: 'Credit Ledger',
+    sub: 'Customer & doctor balances',
+    icon: 'groups_2',
+  },
+  {
+    id: 'monthly-analytics',
+    label: 'Monthly Profit & Graphs',
+    sub: 'Monthly sales, profit & purchases',
+    icon: 'trending_up',
+  },
+  {
+    id: 'reports',
+    label: 'Cash & GST Reports',
+    sub: 'Daily cash drawer & tax summary',
+    icon: 'analytics',
+  },
+  {
     id: 'expiry-returns',
-    label: 'Expiry Returns & Claims',
-    sub: 'Distributor-wise return sheet & claim tracker',
+    label: 'Expiry Returns',
+    sub: 'Return old stock to distributor',
     icon: 'assignment_return',
   },
   {
     id: 'stock-audit',
-    label: 'Stock Audit & Rack Tally',
-    sub: 'Phone par rack-wise physical count milayein',
+    label: 'Stock Audit',
+    sub: 'Count & match rack inventory',
     icon: 'fact_check',
   },
   {
     id: 'drug-safety',
-    label: 'Salt Safety & Interaction',
-    sub: 'Duplicate salt & risky drug combo check',
+    label: 'Drug Safety Check',
+    sub: 'Check duplicate salts & interactions',
     icon: 'health_and_safety',
   },
   {
     id: 'price-alerts',
-    label: 'Margins & Dead Stock',
-    sub: 'Loss alerts, better swaps & idle capital',
+    label: 'Margin & Slow Stock',
+    sub: 'Loss alerts & non-moving items',
     icon: 'monitoring',
   },
   {
-    id: 'doctor-and-party-ledger',
-    label: 'Party & Doctor Ledger',
-    sub: 'Customer Khata, Sch H1 & Credit',
-    icon: 'groups_2',
-  },
-  {
-    id: 'reports',
-    label: 'GST & Cashbook (Galla)',
-    sub: 'GSTR-1/2/3B & Counter Daybook',
-    icon: 'analytics',
-  },
-  {
     id: 'activity-log',
-    label: 'Activity & Audit Log',
-    sub: 'Bills, edits & staff action timeline',
+    label: 'Activity Log',
+    sub: 'Who created or edited bills',
     icon: 'history',
   },
 ];
@@ -85,25 +91,26 @@ const SETTINGS_MENU_ITEMS: {
   label: string;
   icon: string;
 }[] = [
-  { section: 'invoice', label: 'Invoice & Store Details', icon: 'receipt_long' },
-  { section: 'sales', label: 'Sales & Billing Rules', icon: 'tune' },
-  { section: 'thermal', label: 'Thermal Printer Setup', icon: 'print' },
-  { section: 'prefixes', label: 'Prefixes & Series', icon: 'tag' },
+  { section: 'invoice', label: 'Shop & Bill Details', icon: 'receipt_long' },
+  { section: 'sales', label: 'Billing Rules', icon: 'tune' },
+  { section: 'thermal', label: 'Printer Settings', icon: 'print' },
+  { section: 'prefixes', label: 'Bill Number Series', icon: 'tag' },
   { section: 'account', label: 'Account & Backup', icon: 'person' },
 ];
 
 const ALL_TAB_TITLES: Record<TabId, string> = {
   home: 'Home',
-  'pos-billing': 'Sales & Billing',
+  'pos-billing': 'New Bill',
   'medicine-and-stock': 'Stock',
-  sales: 'Sales & Billing',
-  purchased: 'Purchased',
-  'doctor-and-party-ledger': 'Party Ledger',
-  reports: 'GST & Cash',
+  sales: 'Sales',
+  purchased: 'Purchase',
+  'doctor-and-party-ledger': 'Credit Ledger',
+  reports: 'Cash & GST',
+  'monthly-analytics': 'Monthly Profit',
   'expiry-returns': 'Expiry Returns',
   'stock-audit': 'Stock Audit',
-  'drug-safety': 'Salt Safety',
-  'price-alerts': 'Margins',
+  'drug-safety': 'Drug Safety',
+  'price-alerts': 'Margin Alerts',
   'activity-log': 'Activity Log',
   settings: 'Settings',
 };
@@ -264,7 +271,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenQuickFinder}
-                title="Dhoondhein / Kahan Jaayein? (Ctrl+K)"
+                title="Search anything (Ctrl+K)"
                 aria-label="Quick search anything"
                 className="min-h-[38px] min-w-[38px] sm:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl text-[12px] font-semibold text-[#0b2e4e] hover:bg-slate-100 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
@@ -276,15 +283,15 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeUiMode(isMobileApp ? 'desktop' : 'mobile')}
-                title={isMobileApp ? 'Switch to Desktop ERP' : 'Switch to Mobile App View'}
-                aria-label={isMobileApp ? 'Switch to Desktop ERP' : 'Switch to Mobile App View'}
+                title={isMobileApp ? 'Switch to desktop view' : 'Switch to mobile view'}
+                aria-label={isMobileApp ? 'Switch to desktop view' : 'Switch to mobile view'}
                 className="min-h-[38px] px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl text-[12px] font-bold text-[#0b2e4e] bg-slate-100/90 hover:bg-slate-200/80 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-[18px]">
                   {isMobileApp ? 'desktop_windows' : 'smartphone'}
                 </span>
                 <span className="hidden lg:inline">
-                  {isMobileApp ? 'Desktop View' : 'Mobile App'}
+                  {isMobileApp ? 'Desktop' : 'Phone'}
                 </span>
               </button>
             )}
@@ -292,15 +299,15 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenCloudSync}
-              aria-label={cloudUserEmail ? `Cloud Sync: ${cloudUserEmail}` : 'Cloud Sync'}
+              aria-label={cloudUserEmail ? `Cloud sync: ${cloudUserEmail}` : 'Cloud sync'}
               title={
                 cloudUserEmail
                   ? cloudSyncStatus === 'offline'
-                    ? `Offline Cache Active (${cloudUserEmail})`
+                    ? `Saved offline (${cloudUserEmail})`
                     : cloudSyncStatus === 'syncing'
                     ? `Syncing (${cloudUserEmail})`
                     : `Synced: ${cloudUserEmail}`
-                  : 'Cloud Login & Sync'
+                  : 'Sign in & backup'
               }
               className={`${
                 isMobileApp ? 'inline-flex min-h-[40px] min-w-[40px]' : 'hidden sm:inline-flex min-h-[38px] px-2.5'
@@ -328,15 +335,15 @@ export const Header: React.FC<HeaderProps> = ({
                   : 'cloud_done'}
               </span>
               {!isMobileApp && (
-                <span className="hidden xl:inline font-mono text-[11px]">
+                <span className="hidden xl:inline text-[11.5px]">
                   {!cloudUserEmail
-                    ? 'Cloud'
+                    ? 'Backup'
                     : cloudSyncStatus === 'offline'
-                    ? 'Offline Cache'
+                    ? 'Offline'
                     : cloudSyncStatus === 'syncing'
                     ? 'Syncing...'
                     : cloudSyncStatus === 'error'
-                    ? 'Local Safe'
+                    ? 'Local Save'
                     : connectedDevicesCount > 1
                     ? `Synced (${connectedDevicesCount})`
                     : 'Synced'}
@@ -347,8 +354,8 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenScanner}
-              aria-label="Barcode or Prescription Scanner"
-              title={isMobileApp ? 'Barcode / Rx Scanner' : 'Barcode / Rx Scanner (F3)'}
+              aria-label="Open scanner"
+              title="Scan medicine or prescription"
               className={`flex items-center justify-center gap-1.5 rounded-xl text-[#0b2e4e] hover:bg-slate-100 active:scale-95 transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                 isMobileApp
                   ? 'min-h-[42px] min-w-[42px]'
@@ -437,14 +444,14 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="min-w-0">
                     <div className="text-[12.5px] font-bold text-slate-900 truncate">
                       {!cloudUserEmail
-                        ? 'Cloud Backup & Login'
+                        ? 'Cloud Backup & Sign In'
                         : cloudSyncStatus === 'offline'
-                        ? 'Offline Cache Active'
+                        ? 'Saved Offline'
                         : cloudSyncStatus === 'syncing'
-                        ? 'Syncing Cloud Data...'
+                        ? 'Syncing...'
                         : connectedDevicesCount > 1
-                        ? `Cloud Sync (${connectedDevicesCount} Devices)`
-                        : 'Cloud Sync Active'}
+                        ? `Sync Active (${connectedDevicesCount} devices)`
+                        : 'Sync Active'}
                     </div>
                     <div className="font-mono text-[10.5px] text-slate-500 truncate">
                       {cloudUserEmail || 'Sign in to sync across devices'}
@@ -458,22 +465,26 @@ export const Header: React.FC<HeaderProps> = ({
 
               {onChangeUiMode && (
                 <div className="px-2.5 py-1.5 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10.5px] font-bold text-slate-500 uppercase">
+                  <span className="text-[11px] font-bold text-slate-500">
                     Layout
                   </span>
                   <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
-                    {(['auto', 'mobile', 'desktop'] as const).map((m) => (
+                    {([
+                      { id: 'auto', label: 'Auto' },
+                      { id: 'mobile', label: 'Phone' },
+                      { id: 'desktop', label: 'Desktop' },
+                    ] as const).map((m) => (
                       <button
-                        key={m}
+                        key={m.id}
                         type="button"
-                        onClick={() => onChangeUiMode(m)}
-                        className={`px-2 py-1 rounded-md font-mono text-[10px] font-bold uppercase cursor-pointer ${
-                          uiMode === m
+                        onClick={() => onChangeUiMode(m.id)}
+                        className={`px-2 py-1 rounded-md text-[10.5px] font-bold cursor-pointer ${
+                          uiMode === m.id
                             ? 'bg-[#0b2e4e] text-white'
                             : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
-                        {m}
+                        {m.label}
                       </button>
                     ))}
                   </div>
@@ -489,8 +500,8 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex-1 overflow-y-auto px-3 py-3 flex flex-col gap-4">
               {/* Primary Workspace */}
               <div>
-                <div className="px-2.5 pb-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                  Workspace
+                <div className="px-2.5 pb-1.5 text-[11px] font-bold text-slate-400">
+                  Main Pages
                 </div>
                 <div className="flex flex-col gap-0.5">
                   {PRIMARY_TABS.map((tab) => {
@@ -509,7 +520,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <span className="material-symbols-outlined text-[20px] shrink-0">
                           {tab.icon}
                         </span>
-                        <span className="text-[13.5px] truncate">{tab.label}</span>
+                        <span className="text-[14px] truncate">{tab.label}</span>
                       </button>
                     );
                   })}
@@ -518,8 +529,8 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Registers, Reports & Tools */}
               <div>
-                <div className="px-2.5 pb-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                  Registers &amp; Tools
+                <div className="px-2.5 pb-1.5 text-[11px] font-bold text-slate-400">
+                  Reports & Tools
                 </div>
                 <div className="flex flex-col gap-0.5">
                   {DRAWER_SECONDARY_TABS.map((item) => {
@@ -565,7 +576,7 @@ export const Header: React.FC<HeaderProps> = ({
                           Expiry Watch
                         </div>
                         <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                          Expired, 1M / 3M / 6M batches
+                          Expiring & near-expiry stock
                         </div>
                       </div>
                     </div>
@@ -592,11 +603,6 @@ export const Header: React.FC<HeaderProps> = ({
                         Barcode / Rx Scanner
                       </span>
                     </div>
-                    {!isMobileApp && (
-                      <span className="hidden md:inline font-mono text-[10.5px] text-slate-400 shrink-0">
-                        F3
-                      </span>
-                    )}
                   </button>
 
                   {onOpenRxScanner && (
@@ -614,10 +620,10 @@ export const Header: React.FC<HeaderProps> = ({
                         </span>
                         <div className="min-w-0">
                           <div className="text-[13.5px] font-semibold leading-tight truncate text-[#003734]">
-                            AI Prescription Reader (Rx Scan)
+                            Read Prescription
                           </div>
                           <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            Parcha padhein &amp; stock / salt check karein
+                            Check stock from photo
                           </div>
                         </div>
                       </div>
@@ -642,18 +648,13 @@ export const Header: React.FC<HeaderProps> = ({
                         </span>
                         <div className="min-w-0">
                           <div className="text-[13.5px] font-semibold leading-tight truncate">
-                            Quick Search (Bolkar / Likhe)
+                            Quick Search (Voice / Text)
                           </div>
                           <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            Dawai, Customer, ya koi bhi kaam turant kholein
+                            Jump to any item, party or page
                           </div>
                         </div>
                       </div>
-                      {!isMobileApp && (
-                        <span className="hidden md:inline font-mono text-[10.5px] text-slate-400 shrink-0">
-                          Ctrl+K
-                        </span>
-                      )}
                     </button>
                   )}
 
@@ -672,18 +673,13 @@ export const Header: React.FC<HeaderProps> = ({
                         </span>
                         <div className="min-w-0">
                           <div className="text-[13.5px] font-semibold leading-tight truncate">
-                            Medicine Composition &amp; Salt Finder
+                            Salt Finder
                           </div>
                           <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            Type brand name for instant generic salt
+                            Find formula by brand name
                           </div>
                         </div>
                       </div>
-                      {!isMobileApp && (
-                        <span className="hidden md:inline font-mono text-[10.5px] text-slate-400 shrink-0">
-                          F4
-                        </span>
-                      )}
                     </button>
                   )}
 
@@ -702,10 +698,10 @@ export const Header: React.FC<HeaderProps> = ({
                         </span>
                         <div className="min-w-0">
                           <div className="text-[13.5px] font-semibold leading-tight truncate">
-                            Create Ledger
+                            Add New Party
                           </div>
                           <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            Add Debtor / Supplier Party Account
+                            Add customer or distributor
                           </div>
                         </div>
                       </div>
@@ -720,7 +716,7 @@ export const Header: React.FC<HeaderProps> = ({
               {/* Settings & Preferences */}
               <div>
                 <div className="px-2.5 pb-1.5 flex items-center justify-between">
-                  <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-bold text-slate-400">
                     Settings
                   </span>
                   <button
@@ -729,9 +725,9 @@ export const Header: React.FC<HeaderProps> = ({
                       setDrawerOpen(false);
                       onOpenSettings(null);
                     }}
-                    className="font-mono text-[11px] font-semibold text-[#0b2e4e] hover:underline cursor-pointer"
+                    className="text-[11.5px] font-semibold text-[#0b2e4e] hover:underline cursor-pointer"
                   >
-                    Open All
+                    View All
                   </button>
                 </div>
                 <div className="flex flex-col gap-0.5">

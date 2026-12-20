@@ -167,6 +167,9 @@
         "creditLimit": { "type": "number" },
         "loyaltyPoints": { "type": "number" },
         "lastVisit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "defaultDiscPct": { "type": "number" },
+        "defaultBillTier": { "type": "string", "enum": ["retail", "doctor"], "maxLength": 16 },
+        "rateNote": { "type": "string", "maxLength": 160 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

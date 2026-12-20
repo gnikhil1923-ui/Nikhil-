@@ -10,6 +10,7 @@ import {
   Medicine,
   MedicineBatch,
   SaleMode,
+  ShiftBillEntry,
   TenderChannel,
 } from '../types/pharmacy';
 import {
@@ -23,6 +24,9 @@ import {
 import { DEFAULT_APP_SETTINGS } from '../utils/settings';
 import { parseGs1PharmaBarcode } from '../utils/batchMemory';
 import { PosQuickAddSeed } from './PosQuickAddModal';
+import { FastMedsBar } from './FastMedsBar';
+import { CustomerRateCard } from './CustomerRateCard';
+import { CustomerMedicineMemory } from '../utils/customerRates';
 import { unlockAudioContext } from '../utils/soundEffects';
 import { buildWhatsAppInvoicePayload } from '../utils/whatsappInvoice';
 import { analyzeDrugSafety } from '../utils/drugSafety';
@@ -41,7 +45,7 @@ interface PosBillingViewProps {
   billDiscount: BillDiscountConfig;
   heldBillsCount: number;
   focusedLineId?: string | null;
-  focusLineRequest?: { lineId: string; nonce: number } | null;
+  focusLineRequest?: { lineId: string; nonce: number; field?: 'strips' | 'loose' } | null;
   focusFieldRequest?: { field: 'bill-discount' | 'cash-given'; nonce: number } | null;
   onFocusLine?: (lineId: string | null) => void;
   onSetSaleMode: (mode: SaleMode) => void;
@@ -71,7 +75,17 @@ interface PosBillingViewProps {
   onHoldBill: () => void;
   onDiscardBill: () => void;
   onSaveAndPrint: () => void;
-  onAddToCart?: (medicineId: string, batchId: string, strips?: number) => void;
+  onAddToCart?: (
+    medicineId: string,
+    batchId: string,
+    strips?: number,
+    opts?: {
+      looseTabs?: number;
+      customRate?: number;
+      discPct?: number;
+      forceExactQty?: boolean;
+    }
+  ) => void;
   onOpenQuickAdd?: (seed?: PosQuickAddSeed) => void;
   onScanBarcode?: (barcode: string) => boolean;
   salesHistoryCount?: number;
@@ -81,6 +95,16 @@ interface PosBillingViewProps {
   onSaveAndWhatsApp?: () => void;
   appSettings?: AppSettings;
   forceMobileView?: boolean;
+  storeId?: string | null;
+  salesHistory?: ShiftBillEntry[];
+  looseZeroStrDefault?: boolean;
+  onToggleLooseZeroStrDefault?: () => void;
+  onSaveCustomerRateProfile?: (
+    customerId: string,
+    profile: { defaultDiscPct: number; defaultBillTier: BillTier; rateNote: string }
+  ) => void;
+  onRepeatCustomerLastBill?: (items: CustomerMedicineMemory[]) => void;
+  onOpenComboGroup?: (groupId: string) => void;
 }
 
 function useIsDesktop(): boolean {
@@ -197,6 +221,13 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
   onSaveAndWhatsApp,
   appSettings = DEFAULT_APP_SETTINGS,
   forceMobileView = false,
+  storeId = null,
+  salesHistory = [],
+  looseZeroStrDefault = false,
+  onToggleLooseZeroStrDefault,
+  onSaveCustomerRateProfile,
+  onRepeatCustomerLastBill,
+  onOpenComboGroup,
 }) => {
   const isDesktop = useIsDesktop() && !forceMobileView;
   const isDoctorSale = billTier === 'doctor';
@@ -206,6 +237,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
   const blockExpiredSale = appSettings.sales.blockExpiredBatchSale;
 
   const [cashTendered, setCashTendered] = useState('');
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [inlineQuery, setInlineQuery] = useState('');
   const [searchMode, setSearchMode] = useState<'medicine' | 'salt'>(
     appSettings.sales.defaultPosSearchMode
@@ -260,7 +292,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     if (!Ctor) return;
     try {
       const rec = new Ctor();
-      rec.lang = 'en-IN';
+      rec.lang = 'hi-IN';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.onresult = (ev) => {
@@ -422,7 +454,8 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     setRecentlyAddedLineId(focusLineRequest.lineId);
     const raf = window.requestAnimationFrame(() => {
       onFocusLine?.(focusLineRequest.lineId);
-      focusFieldKey(`${focusLineRequest.lineId}:strips`, true);
+      const targetField = focusLineRequest.field === 'loose' ? 'loose' : 'strips';
+      focusFieldKey(`${focusLineRequest.lineId}:${targetField}`, true);
     });
     const timer = window.setTimeout(() => {
       setRecentlyAddedLineId((cur) => (cur === focusLineRequest.lineId ? null : cur));
@@ -582,6 +615,42 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     [onAddToCart, onOpenAddMed, onOpenQuickAdd]
   );
 
+  const handleFastAddMedicine = useCallback(
+    (med: Medicine, batch: MedicineBatch, strips: number, looseTabs = 0) => {
+      unlockAudioContext();
+      if (onAddToCart) {
+        onAddToCart(med.id, batch.id, Math.max(0, strips), {
+          looseTabs: Math.max(0, looseTabs),
+          forceExactQty: true,
+        });
+      } else {
+        onOpenAddMed();
+      }
+    },
+    [onAddToCart, onOpenAddMed]
+  );
+
+  const handleAddWithCustomerRate = useCallback(
+    (
+      med: Medicine,
+      batch: MedicineBatch,
+      opts: { strips: number; looseTabs: number; customRate?: number; discPct?: number }
+    ) => {
+      unlockAudioContext();
+      if (onAddToCart) {
+        onAddToCart(med.id, batch.id, Math.max(0, opts.strips), {
+          looseTabs: Math.max(0, opts.looseTabs),
+          customRate: opts.customRate,
+          discPct: opts.discPct,
+          forceExactQty: true,
+        });
+      } else {
+        onOpenAddMed();
+      }
+    },
+    [onAddToCart, onOpenAddMed]
+  );
+
   // Detect any branded item in cart with a lower-MRP bio-equivalent generic in stock
   const suggestedSwap = useMemo(() => {
     for (const line of cart) {
@@ -681,8 +750,8 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
   const isWalkIn = customer.id === 'cust-walkin';
   const partyTitle = isWalkIn
     ? isDoctorSale
-      ? 'Cash Wholesale Party'
-      : 'Walk-in Cash Customer'
+      ? 'Wholesale Customer'
+      : 'Walk-in Customer'
     : customer.name;
 
   const effectivePhoneForWa = quickPhone.trim()
@@ -760,7 +829,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
         } bg-white border border-[#5e879c] shadow-xl z-40 max-h-72 overflow-y-auto divide-y divide-slate-200`}
       >
         {searchResults.length === 0 ? (
-          <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-700 bg-[#f6fbfe]">
+          <div className="px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-slate-700 bg-[#f6fbfe]">
             <span>
               Not in stock: &ldquo;<strong className="text-[#0b2e4e]">{inlineQuery.trim()}</strong>&rdquo;
             </span>
@@ -774,19 +843,19 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                     setInlineQuery('');
                     setSearchFocused(false);
                   }}
-                  className="h-7 px-2.5 rounded bg-[#047857] hover:bg-[#065f46] text-white font-mono text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="h-9 px-3 rounded-lg bg-[#047857] hover:bg-[#065f46] text-white text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
-                  <span className="material-symbols-outlined text-[14px]">bolt</span>
-                  <span>{isDesktop ? 'Instant Add & Sell (Enter)' : 'Instant Add & Sell'}</span>
+                  <span className="material-symbols-outlined text-[16px]">add_circle</span>
+                  <span>Add to Stock</span>
                 </button>
               )}
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onOpenAddMed}
-                className="font-mono text-[11px] font-bold text-[#0b3b60] hover:underline cursor-pointer whitespace-nowrap"
+                className="text-[12.5px] font-bold text-[#0b3b60] hover:underline cursor-pointer whitespace-nowrap"
               >
-                {isDesktop ? 'Catalog [F2]' : 'Browse Catalog'}
+                View List
               </button>
             </div>
           </div>
@@ -837,7 +906,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                         </span>
                       )}
                       <span
-                        className={`font-mono text-[10px] ${
+                        className={`font-mono text-[10.5px] ${
                           active ? 'text-white/80' : 'text-slate-500'
                         }`}
                       >
@@ -845,7 +914,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                       </span>
                     </div>
                     <div
-                      className={`text-[11px] truncate ${
+                      className={`text-[11.5px] truncate ${
                         active
                           ? 'text-white/85'
                           : searchMode === 'salt'
@@ -860,33 +929,25 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                     {batch ? (
                       <>
                         <div
-                          className={`text-[12px] font-bold ${
+                          className={`text-[13.5px] font-bold ${
                             active ? 'text-white' : 'text-[#006b53]'
                           }`}
                         >
                           {formatINR(rate)}
-                          <span
-                            className={`text-[10px] font-normal ml-1.5 ${
-                              active ? 'text-white/80' : 'text-slate-500'
-                            }`}
-                          >
-                            MRP {formatINR(batch.mrp)}
-                          </span>
                         </div>
                         <div
-                          className={`text-[10px] ${
+                          className={`text-[11px] ${
                             active ? 'text-white/85' : 'text-slate-500'
                           }`}
                         >
-                          #{batch.batchNo} · Exp {batch.expiry} ·{' '}
-                          <strong className={active ? 'text-white' : 'text-[#0b3b60]'}>
-                            {totalStock}S{totalLoose > 0 ? `+${totalLoose}T` : ''}
+                          Stock: <strong className={active ? 'text-white' : 'text-[#0b3b60]'}>
+                            {totalStock} str{totalLoose > 0 ? ` + ${totalLoose} tab` : ''}
                           </strong>
                         </div>
                       </>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
-                        Out of Stock · + Add
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">
+                        Out of stock · Add
                       </span>
                     )}
                   </div>
@@ -902,15 +963,15 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                   setInlineQuery('');
                   setSearchFocused(false);
                 }}
-                className="w-full px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-left flex items-center justify-between gap-2 font-mono text-[11px] font-bold text-[#006b53] cursor-pointer"
+                className="w-full px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-left flex items-center justify-between gap-2 text-[12.5px] font-bold text-[#006b53] cursor-pointer"
               >
-                <span className="inline-flex items-center gap-1 truncate">
-                  <span className="material-symbols-outlined text-[15px]">bolt</span>
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <span className="material-symbols-outlined text-[16px]">add_circle</span>
                   <span className="truncate">
-                    Instant Add &ldquo;{inlineQuery.trim()}&rdquo; to Stock &amp; Bill
+                    Add &ldquo;{inlineQuery.trim()}&rdquo; to stock
                   </span>
                 </span>
-                <span className="shrink-0">+ Add New</span>
+                <span className="shrink-0">+ Add</span>
               </button>
             )}
           </>
@@ -923,248 +984,136 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
     <div
       className={
         isDesktop
-          ? 'flex flex-col w-full bg-[#e9eff4] h-[calc(100dvh-106px)] min-h-[500px] overflow-hidden'
-          : 'flex flex-col w-full bg-[#e9eff4] min-h-[calc(100vh-110px)]'
+          ? 'flex flex-col w-full bg-[#f4f7f6] h-[calc(100dvh-106px)] min-h-[520px] overflow-hidden'
+          : 'flex flex-col w-full bg-[#f4f7f6] min-h-[calc(100vh-110px)]'
       }
     >
       <div
-        className={`max-w-[1440px] w-full mx-auto px-1.5 sm:px-3 ${
-          isDesktop ? 'py-1.5 flex-1 min-h-0' : 'py-2'
+        className={`max-w-[1160px] w-full mx-auto px-2 sm:px-4 ${
+          isDesktop ? 'py-3 flex-1 min-h-0' : 'py-2'
         } flex flex-col`}
       >
-        {/* MARG SALE ENTRY SHEET (DESKTOP) / CLEAN TOUCH BILL CARD (MOBILE) */}
         <div
           className={
             isDesktop
-              ? 'border border-[#587c82] bg-white shadow-sm flex flex-col flex-1 min-h-0'
+              ? 'rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col flex-1 min-h-0 overflow-hidden'
               : 'rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden flex flex-col'
           }
         >
-          {/* 1. TOP TITLE STRIP */}
-          <div
-            className={`shrink-0 ${
-              isDesktop ? 'bg-[#294d50] px-3 py-1.5 font-mono' : 'bg-[#0b3b60] px-3.5 py-2.5'
-            } text-white flex items-center justify-between gap-2`}
-          >
+          {/* 1. CALM MINIMAL HEADER */}
+          <div className="shrink-0 px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-[13.5px] font-bold tracking-wider uppercase whitespace-nowrap">
-                {isDesktop ? 'SALE ENTRY' : 'Quick Sale Bill'}
+              <h1 className="text-[19px] font-bold text-[#171D1C] whitespace-nowrap leading-tight">
+                New Bill
+              </h1>
+              <span className="text-[12.5px] font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                #{invoiceNo}
               </span>
-              <span className="hidden sm:inline text-[11px] text-teal-100/80 whitespace-nowrap">
-                {isDoctorSale
-                  ? appSettings.prefixes.wholesaleSeriesLabel
-                  : appSettings.prefixes.retailSeriesLabel}
-              </span>
-              {heldBillsCount > 0 && (
+              {!isWalkIn && (
                 <button
                   type="button"
-                  onClick={onOpenHeldBills}
-                  className="px-2 py-0.5 rounded-md bg-amber-400/95 hover:bg-amber-300 text-slate-900 text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
+                  onClick={onOpenEditDoctorPatient}
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[12px] font-bold truncate max-w-[180px] cursor-pointer"
                 >
-                  {heldBillsCount} Held
+                  {customer.name}
                 </button>
               )}
               {hasScheduleH1OrX && (
-                <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold whitespace-nowrap">
-                  Sch H1/X
+                <span className="px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-bold whitespace-nowrap">
+                  Schedule H1
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5 text-[11.5px] tabular-nums shrink-0 font-mono">
-              <span className="text-white/90 font-medium whitespace-nowrap">
-                <PosLiveDateTime isDesktop={isDesktop} />
-              </span>
-              {onOpenSalesHistory && (
+            <div className="flex items-center gap-2 shrink-0">
+              {heldBillsCount > 0 && !showMoreOptions && (
                 <button
                   type="button"
-                  onClick={onOpenSalesHistory}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                  onClick={onOpenHeldBills}
+                  className="min-h-[36px] px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[12px] font-bold cursor-pointer whitespace-nowrap"
                 >
-                  <span className="material-symbols-outlined text-[15px]">receipt_long</span>
-                  <span>
-                    Bills{typeof salesHistoryCount === 'number' ? ` (${salesHistoryCount})` : ''}
-                  </span>
+                  {heldBillsCount} held
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setShowMoreOptions((v) => !v)}
+                className={`min-h-[38px] px-3.5 rounded-xl border text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                  showMoreOptions
+                    ? 'bg-[#0b2e4e] text-white border-[#0b2e4e]'
+                    : 'bg-slate-50 hover:bg-slate-100 text-[#0b2e4e] border-slate-300'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  {showMoreOptions ? 'expand_less' : 'tune'}
+                </span>
+                <span>{showMoreOptions ? 'Less' : 'More Options'}</span>
+              </button>
             </div>
           </div>
 
-          {/* 2. PARTY / BILL HEADER */}
-          <div
-            className={`shrink-0 ${
-              isDesktop
-                ? 'bg-[#dfeef7] border-b border-[#6f94aa] px-3 py-2 font-mono text-[12px]'
-                : 'bg-[#f4f8fc] border-b border-slate-200 px-3 py-2.5 text-[12.5px]'
-            }`}
-          >
-            <div className={`grid gap-y-2 items-center ${isDesktop ? 'grid-cols-1 lg:grid-cols-12 lg:gap-x-6' : 'grid-cols-1'}`}>
-              {/* Left Block: Name & Bill No */}
-              <div className={`${isDesktop ? 'lg:col-span-7' : ''} flex flex-col gap-2 min-w-0`}>
+          {/* COLLAPSIBLE EXTRA OPTIONS (Party, Phone, Date, Type, Scanners, Bills) */}
+          {showMoreOptions && (
+            <div className="shrink-0 bg-[#f6faf9] border-b border-slate-200 px-4 py-3 flex flex-col gap-2.5 text-[13px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 items-center">
+                {/* Party Selector */}
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`${isDesktop ? 'w-20 font-bold' : 'w-16 font-semibold text-slate-600'} shrink-0 text-[#0b2e4e]`}>
-                    {isDesktop ? 'Name     :' : 'Party:'}
+                  <span className="text-[12.5px] font-bold text-slate-600 shrink-0 w-16">
+                    Customer:
                   </span>
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={onOpenEditDoctorPatient}
+                    className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-white border border-slate-300 hover:border-[#006763] text-left flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <span className="font-bold text-[#0b2e4e] truncate">{partyTitle}</span>
+                    <span className="text-[11.5px] font-semibold text-[#006763] shrink-0">
+                      {isWalkIn ? 'Select' : `Due ${formatINR(customer.khataBalance, false)}`}
+                    </span>
+                  </button>
+                  {!isWalkIn && (
                     <button
                       type="button"
-                      onClick={onOpenEditDoctorPatient}
-                      title={isDesktop ? 'Select Party / Patient & Doctor (F7)' : 'Select Customer or Party'}
-                      className={`min-w-0 flex items-center gap-2 ${
-                        isDesktop
-                          ? 'px-2 py-0.5 rounded bg-white/85 hover:bg-white border border-[#9ab6c9]'
-                          : 'min-h-[38px] px-3 py-1 rounded-xl bg-white border border-slate-300 shadow-2xs flex-1 justify-between'
-                      } text-left cursor-pointer transition-colors max-w-full`}
+                      onClick={onResetWalkIn}
+                      title="Switch to Walk-in Customer"
+                      className="w-9 h-9 rounded-xl bg-white border border-slate-300 text-slate-600 hover:text-red-600 font-bold cursor-pointer shrink-0"
                     >
-                      <span className="font-bold text-[#0b2e4e] truncate text-[12.5px]">
-                        {partyTitle}
-                      </span>
-                      <span className="text-[11px] text-[#047857] font-semibold whitespace-nowrap shrink-0">
-                        {isWalkIn
-                          ? isDesktop
-                            ? '[F7 Select]'
-                            : 'Tap to Select'
-                          : `Bal ${formatINR(customer.khataBalance, false)}`}
-                      </span>
+                      ×
                     </button>
-                    {!isWalkIn && (
-                      <button
-                        type="button"
-                        onClick={onResetWalkIn}
-                        title="Reset to Walk-in"
-                        className="w-8 h-8 rounded-lg bg-white hover:bg-red-100 border border-slate-300 text-slate-600 hover:text-red-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
-                      >
-                        ×
-                      </button>
-                    )}
-                    {doctor.id !== 'doc-none' && (
-                      <button
-                        type="button"
-                        onClick={onOpenEditDoctorPatient}
-                        className="hidden sm:inline-flex text-[10.5px] font-semibold text-[#0b3b60] hover:underline truncate cursor-pointer"
-                      >
-                        Rx: {doctor.name}
-                      </button>
-                    )}
-                  </div>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span className={`${isDesktop ? 'w-20 font-bold' : 'w-16 font-semibold text-slate-600'} shrink-0 text-[#0b2e4e]`}>
-                    {isDesktop ? 'Bill No. :' : 'Bill #:'}
-                  </span>
-                  <span className="font-extrabold text-[#0b2e4e] tabular-nums font-mono">
-                    {invoiceNo}
-                  </span>
-                  <div className="flex items-center gap-1.5 ml-auto lg:ml-3">
-                    <button
-                      type="button"
-                      onClick={onOpenAddMed}
-                      className={`${
-                        isDesktop ? 'px-2 py-0.5 rounded' : 'min-h-[34px] px-3 py-1 rounded-lg'
-                      } bg-[#047857] hover:bg-[#065f46] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap`}
-                    >
-                      {isDesktop ? '+ Catalog [F2]' : '+ Catalog'}
-                    </button>
-                    {onOpenQuickAdd && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenQuickAdd({
-                            initialName: inlineQuery.trim() || undefined,
-                          })
-                        }
-                        className={`${
-                          isDesktop ? 'px-2 py-0.5 rounded' : 'min-h-[34px] px-3 py-1 rounded-lg'
-                        } bg-white hover:bg-emerald-50 border border-[#7ea7bc] text-[#047857] text-[11px] font-bold cursor-pointer whitespace-nowrap`}
-                      >
-                        ⚡ Quick Add
-                      </button>
-                    )}
-                  </div>
-                </div>
-
+                {/* WhatsApp Number */}
                 {onChangeQuickPhone && (
-                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <div className="flex items-center gap-2 min-w-0">
                     <label
                       htmlFor="pos-quick-wa-phone"
-                      className={`${isDesktop ? 'w-20 font-bold' : 'w-16 font-semibold text-slate-600'} shrink-0 text-[#0b2e4e]`}
+                      className="text-[12.5px] font-bold text-slate-600 shrink-0 w-16"
                     >
-                      {isDesktop ? 'Mob / WA :' : 'WhatsApp:'}
+                      Phone:
                     </label>
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <input
-                        id="pos-quick-wa-phone"
-                        type="tel"
-                        inputMode="numeric"
-                        maxLength={12}
-                        aria-label="Customer mobile number for WhatsApp invoice"
-                        placeholder="10-digit WhatsApp no."
-                        value={quickPhone}
-                        onChange={(e) => {
-                          const cleaned = e.target.value.replace(/\D/g, '').slice(0, 12);
-                          onChangeQuickPhone(cleaned);
-                        }}
-                        className={`${
-                          isDesktop
-                            ? 'w-44 h-6 px-2 rounded bg-white border border-[#9ab6c9]'
-                            : 'flex-1 max-w-[200px] h-9 px-2.5 rounded-xl bg-white border border-slate-300 shadow-2xs'
-                        } font-mono text-[12px] font-bold text-[#0b2e4e] tabular-nums focus:border-[#047857] focus:outline-none`}
-                      />
-                      {liveWaPayload.waPhone && (
-                        <span className="text-[11px] font-semibold text-[#047857] tabular-nums whitespace-nowrap">
-                          ✓ WA Ready
-                        </span>
-                      )}
-                    </div>
+                    <input
+                      id="pos-quick-wa-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={12}
+                      placeholder="WhatsApp number"
+                      value={quickPhone}
+                      onChange={(e) => {
+                        const cleaned = e.target.value.replace(/\D/g, '').slice(0, 12);
+                        onChangeQuickPhone(cleaned);
+                      }}
+                      className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-white border border-slate-300 font-mono text-[13px] font-bold text-[#0b2e4e] focus:border-[#006763] focus:outline-none"
+                    />
                   </div>
                 )}
-              </div>
 
-              {/* Right Block: Date & Type */}
-              <div className={`${isDesktop ? 'lg:col-span-5' : ''} flex flex-col gap-1.5`}>
-                <div className="flex items-center gap-2">
-                  <span className={`${isDesktop ? 'w-16 font-bold' : 'w-14 font-semibold text-slate-600'} shrink-0 text-[#0b2e4e]`}>
-                    Date :
-                  </span>
-                  <span className={`${isDesktop ? 'px-2 py-0.5 bg-[#1d6fd6] text-white' : 'px-2.5 py-1 rounded-lg bg-[#e6eef6] text-[#0b3b60]'} font-bold tracking-wide text-[12px] tabular-nums font-mono`}>
-                    {dateSlash}
-                  </span>
-                  <div className="ml-auto flex items-center gap-1.5">
-                    {onOpenRxScanner && (
-                      <button
-                        type="button"
-                        onClick={onOpenRxScanner}
-                        title="Upload prescription photo — AI reads medicines & checks stock"
-                        className={`inline-flex items-center gap-1 ${
-                          isDesktop
-                            ? 'px-2 py-0.5 rounded border-[#006763]/40'
-                            : 'min-h-[34px] px-2.5 py-1 rounded-lg border-[#006763]/40 shadow-2xs'
-                        } bg-[#E6F3F1] hover:bg-[#D5ECE8] border text-[#003734] text-[11px] font-bold cursor-pointer whitespace-nowrap`}
-                      >
-                        <span className="material-symbols-outlined text-[15px]">document_scanner</span>
-                        <span>Rx AI</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={onOpenScanner}
-                      title={isDesktop ? 'Scan Barcode / Prescription (F3)' : 'Scan Barcode or Strip Photo'}
-                      className={`inline-flex items-center gap-1 ${
-                        isDesktop
-                          ? 'px-2 py-0.5 rounded border-[#9ab6c9]'
-                          : 'min-h-[34px] px-3 py-1 rounded-lg border-slate-300 shadow-2xs'
-                      } bg-white hover:bg-slate-50 border text-[#0b2e4e] text-[11px] font-bold cursor-pointer whitespace-nowrap`}
-                    >
-                      <span className="material-symbols-outlined text-[15px]">qr_code_scanner</span>
-                      <span>{isDesktop ? 'Scan [F3]' : 'Scan'}</span>
-                    </button>
-                  </div>
-                </div>
-
+                {/* Date & Tier */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="w-16 shrink-0 text-[#0b2e4e] font-bold">Type :</span>
-                  <div className="inline-flex border border-[#8fb2c9] bg-white/80 rounded overflow-hidden">
+                  <span className="text-[12px] font-mono font-bold text-slate-600 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 tabular-nums">
+                    <PosLiveDateTime isDesktop={false} />
+                  </span>
+                  <div className="inline-flex border border-slate-300 bg-white rounded-lg overflow-hidden">
                     {[
                       { id: 'retail' as BillTier, label: 'Retail' },
                       { id: 'doctor' as BillTier, label: 'Wholesale' },
@@ -1174,13 +1123,10 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                         <button
                           key={tier.id}
                           type="button"
-                          tabIndex={-1}
                           onClick={() => onSelectBillTier(tier.id)}
-                          className={`px-2 py-0.5 text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                          className={`px-2.5 py-1.5 text-[12px] font-bold cursor-pointer ${
                             active
-                              ? tier.id === 'retail'
-                                ? 'bg-[#0b2e4e] text-white'
-                                : 'bg-[#047857] text-white'
+                              ? 'bg-[#006763] text-white'
                               : 'text-slate-700 hover:bg-slate-100'
                           }`}
                         >
@@ -1189,15 +1135,13 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                       );
                     })}
                   </div>
-
-                  <div className="inline-flex border border-[#8fb2c9] bg-white/80 rounded overflow-hidden">
+                  <div className="inline-flex border border-slate-300 bg-white rounded-lg overflow-hidden">
                     <button
                       type="button"
-                      tabIndex={-1}
                       onClick={() => onSetSaleMode('cash')}
-                      className={`px-2 py-0.5 text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                      className={`px-2.5 py-1.5 text-[12px] font-bold cursor-pointer ${
                         saleMode === 'cash'
-                          ? 'bg-[#047857] text-white'
+                          ? 'bg-[#0b2e4e] text-white'
                           : 'text-slate-700 hover:bg-slate-100'
                       }`}
                     >
@@ -1205,178 +1149,429 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      tabIndex={-1}
                       onClick={() => onSetSaleMode('credit')}
-                      className={`px-2 py-0.5 text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                      className={`px-2.5 py-1.5 text-[12px] font-bold cursor-pointer ${
                         saleMode === 'credit'
                           ? 'bg-amber-600 text-white'
                           : 'text-slate-700 hover:bg-slate-100'
                       }`}
                     >
-                      Udhaar
+                      Credit
                     </button>
                   </div>
                 </div>
               </div>
+
+              {/* Quick Secondary Action Row */}
+              <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-slate-200/80">
+                <button
+                  type="button"
+                  onClick={onOpenAddMed}
+                  className="min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-[#0b2e4e] text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">add_box</span>
+                  Add Med
+                </button>
+                {onOpenQuickAdd && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenQuickAdd({ initialName: inlineQuery.trim() || undefined })
+                    }
+                    className="min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-[#047857] text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">bolt</span>
+                    Quick Add Med
+                  </button>
+                )}
+                {onOpenRxScanner && (
+                  <button
+                    type="button"
+                    onClick={onOpenRxScanner}
+                    className="min-h-[36px] px-3 rounded-lg bg-[#e6f3f1] border border-[#006763]/35 text-[#003734] text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">document_scanner</span>
+                    Scan Rx
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenScanner}
+                  className="min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-[#0b2e4e] text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+                  Scan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const focusedLine = validCartLines.find((c) => c.line.lineId === focusedLineId);
+                    onOpenSaltAlt(
+                      focusedLine?.line.medicineId ?? validCartLines[0]?.line.medicineId
+                    );
+                  }}
+                  className="min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-[#0b2e4e] text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+                  Substitutes
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSearchMode((prev) => (prev === 'medicine' ? 'salt' : 'medicine'))
+                  }
+                  className={`min-h-[36px] px-3 rounded-lg border text-[12.5px] font-bold cursor-pointer ${
+                    searchMode === 'salt'
+                      ? 'bg-[#047857] text-white border-[#047857]'
+                      : 'bg-white text-slate-700 border-slate-300'
+                  }`}
+                >
+                  {searchMode === 'salt' ? 'Searching by Salt' : 'Search by Salt'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenHeldBills}
+                  className="min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">folder_open</span>
+                  Held Bills ({heldBillsCount})
+                </button>
+                <button
+                  type="button"
+                  disabled={validCartLines.length === 0}
+                  onClick={onHoldBill}
+                  className="min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 disabled:opacity-40 text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">pause_circle</span>
+                  Hold Bill
+                </button>
+                <button
+                  type="button"
+                  disabled={validCartLines.length === 0}
+                  onClick={onDiscardBill}
+                  className="min-h-[36px] px-3 rounded-lg bg-white border border-red-200 hover:bg-red-50 text-red-700 disabled:opacity-40 text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">delete</span>
+                  Clear Bill
+                </button>
+                {onOpenSalesHistory && (
+                  <button
+                    type="button"
+                    onClick={onOpenSalesHistory}
+                    className="min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-[#0b2e4e] text-[12.5px] font-bold inline-flex items-center gap-1 cursor-pointer ml-auto"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                    Past Bills
+                    {typeof salesHistoryCount === 'number' ? ` (${salesHistoryCount})` : ''}
+                  </button>
+                )}
+              </div>
+              {doctor.id !== 'doc-none' && (
+                <div className="text-[12px] text-slate-600">
+                  Doctor: <strong className="text-[#0b2e4e]">{doctor.name}</strong>
+                </div>
+              )}
+              <span className="hidden">{dateSlash}</span>
+            </div>
+          )}
+
+          {/* 2. ONE BIG CALM SEARCH BAR (BOTH DESKTOP & MOBILE) */}
+          <div className="shrink-0 px-3 sm:px-4 pt-3 pb-2 bg-white">
+            <div ref={searchContainerRef} className="relative">
+              <div className="flex items-center h-13 rounded-2xl border-2 border-[#006763]/40 focus-within:border-[#006763] bg-[#f8fbfa] px-3 gap-2 transition-colors">
+                <span className="material-symbols-outlined text-[24px] text-[#006763] shrink-0">
+                  search
+                </span>
+                <input
+                  ref={inlineSearchRef}
+                  type="text"
+                  value={inlineQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const parsedGs1 = parseGs1PharmaBarcode(raw);
+                    setInlineQuery(parsedGs1?.batchNo ? parsedGs1.batchNo : raw);
+                    setSearchFocused(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setInlineQuery('');
+                      setSearchFocused(false);
+                      inlineSearchRef.current?.blur();
+                      return;
+                    }
+                    if (
+                      isDesktop &&
+                      e.key === 'ArrowUp' &&
+                      !inlineQuery.trim() &&
+                      validCartLines.length > 0
+                    ) {
+                      e.preventDefault();
+                      const lastId = validCartLines[validCartLines.length - 1].line.lineId;
+                      onFocusLine?.(lastId);
+                      focusFieldKey(`${lastId}:strips`, true);
+                      return;
+                    }
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setHighlightedResultIdx((prev) =>
+                        searchResults.length > 0
+                          ? Math.min(searchResults.length - 1, prev + 1)
+                          : 0
+                      );
+                      return;
+                    }
+                    if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setHighlightedResultIdx((prev) => Math.max(0, prev - 1));
+                      return;
+                    }
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const trimmed = inlineQuery.trim();
+                      if (!trimmed) {
+                        onOpenAddMed();
+                        return;
+                      }
+                      if (onScanBarcode && onScanBarcode(trimmed)) {
+                        setInlineQuery('');
+                        setSearchFocused(false);
+                        return;
+                      }
+                      const chosen = searchResults[highlightedResultIdx] ?? searchResults[0];
+                      if (chosen) {
+                        handleSelectSearchItem(chosen.med, chosen.batch);
+                      } else if (onOpenQuickAdd) {
+                        onOpenQuickAdd({ initialName: trimmed });
+                        setInlineQuery('');
+                        setSearchFocused(false);
+                      }
+                    }
+                  }}
+                  placeholder={
+                    searchMode === 'salt'
+                      ? 'Search by salt name...'
+                      : 'Search medicine or speak...'
+                  }
+                  aria-label="Search medicine"
+                  className="w-full h-full bg-transparent text-[16px] font-medium text-[#171D1C] placeholder:text-slate-400 focus:outline-none"
+                />
+                {inlineQuery && (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => {
+                      setInlineQuery('');
+                      inlineSearchRef.current?.focus();
+                    }}
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-200 cursor-pointer shrink-0"
+                    aria-label="Clear search"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">close</span>
+                  </button>
+                )}
+                {voiceSupported && (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={togglePosVoice}
+                    title={voiceListening ? 'Listening...' : 'Voice search'}
+                    aria-label="Search medicine by voice"
+                    className={`h-10 px-3 rounded-xl flex items-center gap-1.5 text-[13px] font-bold cursor-pointer transition-colors shrink-0 ${
+                      voiceListening
+                        ? 'bg-red-600 text-white'
+                        : 'bg-[#e6f3f1] text-[#003734] hover:bg-[#cce8e3]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[20px]">
+                      {voiceListening ? 'graphic_eq' : 'mic'}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {voiceListening ? 'Listening...' : 'Speak'}
+                    </span>
+                  </button>
+                )}
+              </div>
+              {renderSearchPopover('down')}
             </div>
           </div>
 
-          {/* 3. MARG RULED PRODUCT TABLE (DESKTOP) + TOUCH LIST (MOBILE) */}
+          {/* 3. CUSTOMER RATE CARD (only if a regular customer/doctor is chosen) */}
+          {!isWalkIn && (
+            <div className="shrink-0 px-3 sm:px-4">
+              <CustomerRateCard
+                customer={customer}
+                salesHistory={salesHistory}
+                medicines={medicines}
+                batches={batches}
+                blockExpiredSale={blockExpiredSale}
+                compact={!isDesktop}
+                onSaveRateProfile={(custId, profile) =>
+                  onSaveCustomerRateProfile?.(custId, profile)
+                }
+                onAddWithCustomerRate={handleAddWithCustomerRate}
+                onRepeatLastBill={(items) => onRepeatCustomerLastBill?.(items)}
+              />
+            </div>
+          )}
+
+          {/* 4. 3 SIMPLE COMBO GROUP BUTTONS (+ quiet "More Meds" toggle) */}
+          <div className="shrink-0">
+            <FastMedsBar
+              storeId={storeId}
+              medicines={medicines}
+              batches={batches}
+              cart={cart}
+              salesHistory={salesHistory}
+              billTier={billTier}
+              blockExpiredSale={blockExpiredSale}
+              allowLooseTabs={allowLooseTabs}
+              looseZeroStrDefault={looseZeroStrDefault}
+              onToggleLooseZeroStrDefault={onToggleLooseZeroStrDefault}
+              compact={!isDesktop}
+              onAddMedicine={handleFastAddMedicine}
+              onOpenQuickAdd={onOpenQuickAdd}
+              onOpenComboGroup={onOpenComboGroup}
+            />
+          </div>
+
+          {/* 5. ULTRA-CLEAN CART LIST */}
           {isDesktop ? (
-            <div className="flex-1 min-h-0 flex flex-col bg-white overflow-visible">
-              <div className="flex-1 min-h-0 overflow-y-auto">
-                <table className="w-full border-collapse text-left font-mono">
-                  <thead className="sticky top-0 z-10 shadow-[0_1px_0_#6f94aa]">
-                    <tr className="bg-[#dfeef7] border-b border-[#6f94aa] text-[#0b2e4e] text-[12px] font-bold uppercase tracking-wider">
-                    <th className="py-1.5 px-2 w-8 text-center border-r border-[#b8cedc]">#</th>
-                    <th className="py-1.5 px-2.5 min-w-[300px] border-r border-[#b8cedc]">
-                      PRODUCT
-                    </th>
-                    <th className="py-1.5 px-2.5 w-24 text-right border-r border-[#b8cedc]">
-                      MRP
-                    </th>
-                    <th className={`py-1.5 px-2 text-center border-r border-[#b8cedc] ${allowLooseTabs ? 'w-40' : 'w-28'}`}>
-                      {allowLooseTabs ? 'STR + LOOSE' : 'QTY'}
-                    </th>
-                    {showFreeColumn && (
-                      <th className="py-1.5 px-2 w-16 text-center border-r border-[#b8cedc]">
-                        FREE
-                      </th>
-                    )}
-                    <th className="py-1.5 px-2.5 w-24 text-right border-r border-[#b8cedc]">
-                      RATE
-                    </th>
-                    <th className="py-1.5 px-2 w-24 text-center border-r border-[#b8cedc]">
-                      DIS%
-                    </th>
-                    <th className="py-1.5 px-2.5 w-32 text-right">
-                      AMOUNT
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="text-[12.5px]">
-                  {validCartLines.map(({ line, med, batch }, index) => {
-                    const medBatches = activeBatchesByMedId.get(med.id) ?? [];
-                    const metrics = computeLineMetrics(line, med, batch, billTier);
-                    const expSeverity = getExpirySeverity(batch.expiryDate);
-                    const isNearOrExpired =
-                      expSeverity === 'expired' ||
-                      expSeverity === 'critical' ||
-                      expSeverity === 'warning';
-                    const isLineFocused = focusedLineId === line.lineId;
-                    const isJustAdded = recentlyAddedLineId === line.lineId;
-                    const gstRate = batch.batchGstRate ?? med.gstPct;
+            <div className="flex-1 min-h-0 overflow-y-auto bg-white">
+              {validCartLines.length === 0 ? (
+                <div className="h-full min-h-[200px] flex flex-col items-center justify-center text-center px-6 py-10 gap-2">
+                  <span className="material-symbols-outlined text-[42px] text-slate-300">
+                    receipt_long
+                  </span>
+                  <p className="text-[18px] font-bold text-slate-700">
+                    No medicines in bill yet
+                  </p>
+                  <p className="text-[13.5px] text-slate-500">
+                    Type, speak, or pick a group above
+                  </p>
+                </div>
+              ) : (
+                <table className="w-full border-collapse text-left">
+                  <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
+                    <tr className="text-[12.5px] font-bold text-slate-600">
+                      <th className="py-2.5 px-3 w-10 text-center">#</th>
+                      <th className="py-2.5 px-3">Medicine</th>
+                      {showMoreOptions && (
+                        <th className="py-2.5 px-2 w-24 text-right">MRP</th>
+                      )}
+                      <th className="py-2.5 px-2 w-32 text-center">Strip</th>
+                      {allowLooseTabs && (
+                        <th className="py-2.5 px-2 w-32 text-center text-[#047857]">
+                          Loose (Tab)
+                        </th>
+                      )}
+                      {showMoreOptions && showFreeColumn && (
+                        <th className="py-2.5 px-2 w-20 text-center">Free</th>
+                      )}
+                      <th className="py-2.5 px-2 w-24 text-right">Rate</th>
+                      {showMoreOptions && (
+                        <th className="py-2.5 px-2 w-24 text-center">Disc %</th>
+                      )}
+                      <th className="py-2.5 px-3 w-28 text-right">Amount</th>
+                      <th className="py-2.5 px-2 w-12 text-center">Remove</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {validCartLines.map(({ line, med, batch }, index) => {
+                      const medBatches = activeBatchesByMedId.get(med.id) ?? [];
+                      const metrics = computeLineMetrics(line, med, batch, billTier);
+                      const expSeverity = getExpirySeverity(batch.expiryDate);
+                      const isNearOrExpired =
+                        expSeverity === 'expired' ||
+                        expSeverity === 'critical' ||
+                        expSeverity === 'warning';
+                      const isLineFocused = focusedLineId === line.lineId;
+                      const isJustAdded = recentlyAddedLineId === line.lineId;
+                      const canLoose = allowLooseTabs && med.packSize > 1;
 
-                    return (
-                      <tr
-                        key={line.lineId}
-                        onFocusCapture={() => onFocusLine?.(line.lineId)}
-                        onClick={() => onFocusLine?.(line.lineId)}
-                        className={`border-b border-[#c5d6e2] transition-colors ${
-                          isJustAdded
-                            ? 'sale-row-added'
-                            : isLineFocused
-                            ? 'bg-[#eaf4fc]'
-                            : 'hover:bg-[#f5fafd]'
-                        }`}
-                      >
-                        {/* # */}
-                        <td className="py-1.5 px-2 text-center text-[11px] font-bold text-slate-500 border-r border-[#d5e2eb] tabular-nums">
-                          {index + 1}
-                        </td>
-
-                        {/* PRODUCT */}
-                        <td className="py-1.5 px-2.5 border-r border-[#d5e2eb]">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-sans text-[13px] font-bold text-[#0b2e4e] leading-tight">
-                                  {med.name}
-                                </span>
-                                {isJustAdded && (
-                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#047857]">
-                                    <span className="material-symbols-outlined text-[13px]">check_circle</span>
-                                    Added
-                                  </span>
-                                )}
-                                {medBatches.length > 1 ? (
+                      return (
+                        <tr
+                          key={line.lineId}
+                          onFocusCapture={() => onFocusLine?.(line.lineId)}
+                          onClick={() => onFocusLine?.(line.lineId)}
+                          className={`border-b border-slate-100 transition-colors ${
+                            isJustAdded
+                              ? 'sale-row-added'
+                              : isLineFocused
+                              ? 'bg-[#f1f9f7]'
+                              : 'hover:bg-slate-50/70'
+                          }`}
+                        >
+                          <td className="py-3 px-3 text-center text-[13px] font-mono text-slate-400">
+                            {index + 1}
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="text-[15.5px] font-bold text-[#171D1C] leading-snug">
+                              {med.name}
+                            </div>
+                            {(showMoreOptions || isNearOrExpired) && (
+                              <div className="flex items-center gap-2 flex-wrap mt-0.5 text-[11.5px] text-slate-500 font-mono">
+                                {showMoreOptions && medBatches.length > 1 ? (
                                   <select
                                     aria-label={`Select batch for ${med.name}`}
                                     value={batch.id}
                                     onChange={(e) => onChangeBatch(line.lineId, e.target.value)}
-                                    className="h-5 px-1 rounded bg-white border border-[#9ab6c9] text-[#0b3b60] font-bold text-[10.5px] focus:outline-none"
+                                    className="h-6 px-1.5 rounded bg-white border border-slate-300 text-[#0b3b60] font-bold text-[11px]"
                                   >
                                     {medBatches.map((b) => (
                                       <option key={b.id} value={b.id}>
-                                        #{b.batchNo} ({b.stripsInStock}S)
+                                        #{b.batchNo} ({b.stripsInStock} str)
                                       </option>
                                     ))}
                                   </select>
                                 ) : (
-                                  <span className="text-[10.5px] text-slate-500">
-                                    #{batch.batchNo}
-                                  </span>
+                                  showMoreOptions && <span>Batch #{batch.batchNo}</span>
                                 )}
                                 <span
-                                  className={`text-[10.5px] font-semibold tabular-nums ${
-                                    isNearOrExpired ? 'text-red-600 font-bold' : 'text-slate-500'
-                                  }`}
+                                  className={
+                                    isNearOrExpired ? 'text-red-600 font-bold' : ''
+                                  }
                                 >
-                                  · Exp {batch.expiry}
+                                  Exp {batch.expiry}
                                 </span>
-                                <span className="text-[10.5px] text-slate-500">
-                                  · {med.packSize}
-                                  {med.packUnit[0]} · GST {gstRate}%
-                                </span>
+                                {showMoreOptions && (
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenSaltAlt(med.id);
+                                    }}
+                                    className="text-[#006763] font-bold hover:underline cursor-pointer"
+                                  >
+                                    Swap
+                                  </button>
+                                )}
                               </div>
-                            </div>
-                            <div className="flex items-center gap-0.5 shrink-0">
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onOpenSaltAlt(med.id);
-                                }}
-                                title="Salt Substitute (F4)"
-                                aria-label={`Find salt substitute for ${med.name}`}
-                                className="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-[#0b2e4e] hover:bg-slate-200/70 cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[15px]">
-                                  swap_horiz
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  removeRowByKeyboard(line.lineId);
-                                }}
-                                title="Delete Line (Alt+Backspace)"
-                                aria-label={`Remove ${med.name}`}
-                                className="w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[15px]">delete</span>
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* MRP */}
-                        <td className="py-1.5 px-2.5 text-right text-[12px] text-slate-700 border-r border-[#d5e2eb] tabular-nums whitespace-nowrap">
-                          {formatINR(batch.mrp)}
-                        </td>
-
-                        {/* QTY (STRIP + LOOSE) */}
-                        <td className="py-1 px-1.5 border-r border-[#d5e2eb] whitespace-nowrap">
-                          <div className="flex flex-col items-center gap-0.5">
+                            )}
+                          </td>
+                          {showMoreOptions && (
+                            <td className="py-3 px-2 text-right font-mono text-[13px] text-slate-600 tabular-nums">
+                              {formatINR(batch.mrp)}
+                            </td>
+                          )}
+                          <td className="py-2.5 px-2">
                             <div className="flex items-center justify-center gap-1">
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                onClick={() => onUpdateQty(line.lineId, -1, 0)}
+                                className="w-8 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0b2e4e] font-bold text-[16px] cursor-pointer"
+                              >
+                                −
+                              </button>
                               <QtyNumericInput
                                 inputRefCallback={registerField(`${line.lineId}:strips`)}
                                 ariaLabel={`Strips for ${med.name}`}
                                 value={line.strips}
-                                minValue={allowLooseTabs && med.packSize > 1 ? 0 : 1}
+                                minValue={canLoose ? 0 : 1}
                                 onCommit={(nextVal) =>
                                   onSetLineQty(line.lineId, nextVal, line.looseTabs)
                                 }
@@ -1384,435 +1579,176 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                                 onEnter={() => advanceAfterKey(`${line.lineId}:strips`)}
                                 onVerticalMove={(d) => moveRowVertical(line.lineId, 'strips', d)}
                                 onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                                className="w-11 h-6 px-1 text-center text-[12px] font-bold text-[#0b2e4e] bg-white border border-[#9ab6c9] rounded-xs tabular-nums focus:border-[#1d6fd6] focus:ring-1 focus:ring-[#1d6fd6] focus:outline-none"
+                                className="w-12 h-9 text-center rounded-lg border border-slate-300 font-mono text-[15px] font-bold text-[#0b2e4e] tabular-nums focus:border-[#006763] focus:outline-none"
                               />
-                              {allowLooseTabs && med.packSize > 1 && (
-                                <>
-                                  <span className="text-[10px] text-slate-400">+</span>
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                onClick={() => onUpdateQty(line.lineId, 1, 0)}
+                                className="w-8 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0b2e4e] font-bold text-[16px] cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </td>
+                          {allowLooseTabs && (
+                            <td className="py-2.5 px-2">
+                              {canLoose ? (
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    onClick={() => onUpdateQty(line.lineId, 0, -1)}
+                                    className="w-8 h-9 rounded-lg bg-[#e6f3f1] hover:bg-[#cce8e3] text-[#003734] font-bold text-[16px] cursor-pointer"
+                                  >
+                                    −
+                                  </button>
                                   <QtyNumericInput
                                     inputRefCallback={registerField(`${line.lineId}:loose`)}
-                                    ariaLabel={`Loose units for ${med.name}`}
+                                    ariaLabel={`Loose tabs for ${med.name}`}
                                     value={line.looseTabs}
-                                    minValue={line.strips === 0 ? 1 : 0}
+                                    minValue={
+                                      looseZeroStrDefault ? 0 : line.strips === 0 ? 1 : 0
+                                    }
                                     onCommit={(nextTabs) =>
                                       onSetLineQty(line.lineId, line.strips, nextTabs)
                                     }
                                     onStep={(delta) => onUpdateQty(line.lineId, 0, delta)}
                                     onEnter={() => advanceAfterKey(`${line.lineId}:loose`)}
-                                    onVerticalMove={(d) => moveRowVertical(line.lineId, 'loose', d)}
+                                    onVerticalMove={(d) =>
+                                      moveRowVertical(line.lineId, 'loose', d)
+                                    }
                                     onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                                    className={`w-10 h-6 px-1 text-center text-[11px] font-bold border rounded-xs tabular-nums focus:border-[#1d6fd6] focus:outline-none ${
-                                      line.looseTabs > 0
-                                        ? 'bg-emerald-50 border-[#047857] text-[#047857]'
-                                        : 'bg-slate-50 border-[#b8cedc] text-slate-700'
-                                    }`}
+                                    className="w-12 h-9 text-center rounded-lg border border-[#006763]/60 font-mono text-[15px] font-bold text-[#047857] tabular-nums focus:border-[#006763] focus:outline-none"
                                   />
                                   <button
                                     type="button"
                                     tabIndex={-1}
-                                    title={
-                                      line.strips > 0
-                                        ? `Sell Loose ${med.packUnit} Only (0 Str)`
-                                        : 'Switch back to Full Strip'
-                                    }
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (line.strips > 0) {
-                                        onSetLineQty(line.lineId, 0, Math.max(1, line.looseTabs));
-                                        window.setTimeout(() => {
-                                          focusFieldKey(`${line.lineId}:loose`, true);
-                                        }, 20);
-                                      } else {
-                                        onSetLineQty(line.lineId, 1, 0);
-                                      }
-                                    }}
-                                    className={`h-6 px-1.5 rounded-xs font-mono text-[9.5px] font-bold cursor-pointer border transition-colors ${
-                                      line.strips === 0
-                                        ? 'bg-[#047857] border-[#047857] text-white'
-                                        : 'bg-white border-[#9ab6c9] text-[#0b3b60] hover:bg-[#047857] hover:text-white hover:border-[#047857]'
-                                    }`}
+                                    onClick={() => onUpdateQty(line.lineId, 0, 1)}
+                                    className="w-8 h-9 rounded-lg bg-[#e6f3f1] hover:bg-[#cce8e3] text-[#003734] font-bold text-[16px] cursor-pointer"
                                   >
-                                    {line.strips === 0 ? 'Loose' : 'L'}
+                                    +
                                   </button>
-                                </>
+                                </div>
+                              ) : (
+                                <div className="text-center text-slate-300">—</div>
                               )}
-                            </div>
-                            {allowLooseTabs && med.packSize > 1 && line.looseTabs > 0 && (
-                              <div className="text-[9.5px] text-[#047857] font-semibold tabular-nums">
-                                {line.strips > 0 ? `${line.strips}S+` : ''}
-                                {line.looseTabs} {med.packUnit} (₹{round2(metrics.tierRate / med.packSize)}/pc)
+                            </td>
+                          )}
+                          {showMoreOptions && showFreeColumn && (
+                            <td className="py-2.5 px-2 text-center">
+                              {onUpdateLineFree ? (
+                                <QtyNumericInput
+                                  inputRefCallback={registerField(`${line.lineId}:free`)}
+                                  ariaLabel={`Free strips for ${med.name}`}
+                                  value={line.freeStrips ?? 0}
+                                  minValue={0}
+                                  onCommit={(nextFree) =>
+                                    onUpdateLineFree(line.lineId, nextFree)
+                                  }
+                                  onStep={(delta) =>
+                                    onUpdateLineFree(
+                                      line.lineId,
+                                      Math.max(0, (line.freeStrips ?? 0) + delta)
+                                    )
+                                  }
+                                  onEnter={() => advanceAfterKey(`${line.lineId}:free`)}
+                                  onVerticalMove={(d) => moveRowVertical(line.lineId, 'free', d)}
+                                  onRemoveRow={() => removeRowByKeyboard(line.lineId)}
+                                  className="w-12 h-8 px-1 text-center rounded-lg border border-slate-300 font-mono text-[13px] font-bold text-[#047857]"
+                                />
+                              ) : (
+                                '0'
+                              )}
+                            </td>
+                          )}
+                          <td className="py-2.5 px-2 text-right tabular-nums">
+                            {showMoreOptions ? (
+                              <div className="flex justify-end">
+                                <SellingRateInput
+                                  inputRefCallback={registerField(`${line.lineId}:rate`)}
+                                  medName={med.name}
+                                  resetKey={`${line.batchId}-${billTier}`}
+                                  customRate={line.customRate}
+                                  defaultRate={metrics.tierRate}
+                                  onChangeRate={(val) => onUpdateLineRate(line.lineId, val)}
+                                  onEnter={() => advanceAfterKey(`${line.lineId}:rate`)}
+                                  onVerticalMove={(d) => moveRowVertical(line.lineId, 'rate', d)}
+                                  onRemoveRow={() => removeRowByKeyboard(line.lineId)}
+                                  compact
+                                />
                               </div>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* FREE */}
-                        {showFreeColumn && (
-                          <td className="py-1 px-1.5 text-center border-r border-[#d5e2eb] whitespace-nowrap">
-                            {onUpdateLineFree ? (
-                              <QtyNumericInput
-                                inputRefCallback={registerField(`${line.lineId}:free`)}
-                                ariaLabel={`Free strips for ${med.name}`}
-                                value={line.freeStrips ?? 0}
-                                minValue={0}
-                                onCommit={(nextFree) => onUpdateLineFree(line.lineId, nextFree)}
-                                onStep={(delta) =>
-                                  onUpdateLineFree(
-                                    line.lineId,
-                                    Math.max(0, (line.freeStrips ?? 0) + delta)
-                                  )
-                                }
-                                onEnter={() => advanceAfterKey(`${line.lineId}:free`)}
-                                onVerticalMove={(d) => moveRowVertical(line.lineId, 'free', d)}
-                                onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                                className="w-11 h-6 px-1 text-center text-[12px] font-bold text-[#047857] bg-white border border-[#9ab6c9] rounded-xs tabular-nums focus:border-[#1d6fd6] focus:outline-none"
-                              />
                             ) : (
-                              <span className="text-[11px] text-slate-500 tabular-nums">
-                                {line.freeStrips ?? 0}
+                              <span className="font-mono text-[14px] text-slate-600">
+                                {formatINR(metrics.tierRate)}
                               </span>
                             )}
                           </td>
-                        )}
-
-                        {/* RATE */}
-                        <td className="py-1 px-1.5 text-right border-r border-[#d5e2eb] whitespace-nowrap">
-                          <div className="flex justify-end">
-                            <SellingRateInput
-                              inputRefCallback={registerField(`${line.lineId}:rate`)}
-                              medName={med.name}
-                              resetKey={`${line.batchId}-${billTier}`}
-                              customRate={line.customRate}
-                              defaultRate={metrics.tierRate}
-                              onChangeRate={(val) => onUpdateLineRate(line.lineId, val)}
-                              onEnter={() => advanceAfterKey(`${line.lineId}:rate`)}
-                              onVerticalMove={(d) => moveRowVertical(line.lineId, 'rate', d)}
-                              onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                              compact
-                            />
-                          </div>
-                        </td>
-
-                        {/* DIS% */}
-                        <td className="py-1 px-1.5 text-center border-r border-[#d5e2eb] whitespace-nowrap">
-                          <div className="flex justify-center">
-                            <ItemDiscountInput
-                              inputRefCallback={registerField(`${line.lineId}:disc`)}
-                              medName={med.name}
-                              mode={line.discMode ?? 'pct'}
-                              discPct={line.discPct}
-                              discAmt={line.discAmt ?? 0}
-                              baseAmount={metrics.baseBeforeDisc}
-                              effectiveDiscPct={metrics.effectiveDisc}
-                              effectiveDiscAmt={metrics.tradeDiscount}
-                              onChange={(pct, mode, amt) =>
-                                onUpdateLineDisc(line.lineId, pct, mode, amt)
-                              }
-                              onEnter={() => advanceAfterKey(`${line.lineId}:disc`)}
-                              onVerticalMove={(d) => moveRowVertical(line.lineId, 'disc', d)}
-                              onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                              compact
-                            />
-                          </div>
-                        </td>
-
-                        {/* AMOUNT */}
-                        <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">
-                          <span className="text-[13px] font-extrabold text-[#0b2e4e]">
+                          {showMoreOptions && (
+                            <td className="py-2.5 px-2 text-center">
+                              <div className="flex justify-center">
+                                <ItemDiscountInput
+                                  inputRefCallback={registerField(`${line.lineId}:disc`)}
+                                  medName={med.name}
+                                  mode={line.discMode ?? 'pct'}
+                                  discPct={line.discPct}
+                                  discAmt={line.discAmt ?? 0}
+                                  baseAmount={metrics.baseBeforeDisc}
+                                  effectiveDiscPct={metrics.effectiveDisc}
+                                  effectiveDiscAmt={metrics.tradeDiscount}
+                                  onChange={(pct, mode, amt) =>
+                                    onUpdateLineDisc(line.lineId, pct, mode, amt)
+                                  }
+                                  onEnter={() => advanceAfterKey(`${line.lineId}:disc`)}
+                                  onVerticalMove={(d) => moveRowVertical(line.lineId, 'disc', d)}
+                                  onRemoveRow={() => removeRowByKeyboard(line.lineId)}
+                                  compact
+                                />
+                              </div>
+                            </td>
+                          )}
+                          <td className="py-3 px-3 text-right font-mono text-[16px] font-extrabold text-[#171D1C] tabular-nums whitespace-nowrap">
                             {formatINR(metrics.lineTotalInclTax)}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-
-                  {/* BLANK RULED FILLER ROWS (Classic Marg Ledger Sheet Grid) */}
-                  {Array.from({ length: fillerRowCount }).map((_, idx) => (
-                    <tr
-                      key={`filler-${idx}`}
-                      onClick={() => inlineSearchRef.current?.focus()}
-                      className="h-8 border-b border-[#d5e2eb] bg-white hover:bg-[#fafcfe] cursor-text"
-                    >
-                      <td className="border-r border-[#e4edf4]" />
-                      <td className="border-r border-[#e4edf4]" />
-                      <td className="border-r border-[#e4edf4]" />
-                      <td className="border-r border-[#e4edf4]" />
-                      {showFreeColumn && <td className="border-r border-[#e4edf4]" />}
-                      <td className="border-r border-[#e4edf4]" />
-                      <td className="border-r border-[#e4edf4]" />
-                      <td />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              </div>
-
-              {/* PINNED INLINE PRODUCT ENTRY BAR (Always visible above Bottom Summary) */}
-              <div className="shrink-0 border-t border-[#6f94aa] bg-[#f8fcff] relative z-30 flex items-center font-mono">
-                <div className="w-8 py-1.5 px-2 text-center text-[11px] font-bold text-[#047857] border-r border-[#d5e2eb] shrink-0">
-                  {validCartLines.length + 1}
-                </div>
-                <div ref={searchContainerRef} className="relative flex items-center flex-1 min-w-0">
-                  <div className="flex items-center gap-0.5 pl-2 pr-1 shrink-0">
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setSearchMode('medicine');
-                        inlineSearchRef.current?.focus();
-                      }}
-                      className={`px-1.5 py-0.5 rounded-xs text-[10px] font-bold cursor-pointer ${
-                        searchMode === 'medicine'
-                          ? 'bg-[#0b2e4e] text-white'
-                          : 'bg-slate-200/70 text-slate-600'
-                      }`}
-                    >
-                      Med
-                    </button>
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setSearchMode('salt');
-                        inlineSearchRef.current?.focus();
-                      }}
-                      className={`px-1.5 py-0.5 rounded-xs text-[10px] font-bold cursor-pointer ${
-                        searchMode === 'salt'
-                          ? 'bg-[#047857] text-white'
-                          : 'bg-slate-200/70 text-slate-600'
-                      }`}
-                    >
-                      Salt
-                    </button>
-                  </div>
-
-                  <input
-                    ref={inlineSearchRef}
-                    type="text"
-                    value={inlineQuery}
-                    onFocus={() => setSearchFocused(true)}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      const parsedGs1 = parseGs1PharmaBarcode(raw);
-                      setInlineQuery(parsedGs1?.batchNo ? parsedGs1.batchNo : raw);
-                      setSearchFocused(true);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setInlineQuery('');
-                        setSearchFocused(false);
-                        inlineSearchRef.current?.blur();
-                        return;
-                      }
-                      if (e.key === 'ArrowUp' && !inlineQuery.trim() && validCartLines.length > 0) {
-                        e.preventDefault();
-                        const lastId = validCartLines[validCartLines.length - 1].line.lineId;
-                        onFocusLine?.(lastId);
-                        focusFieldKey(`${lastId}:strips`, true);
-                        return;
-                      }
-                      if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        setHighlightedResultIdx((prev) =>
-                          searchResults.length > 0
-                            ? Math.min(searchResults.length - 1, prev + 1)
-                            : 0
-                        );
-                        return;
-                      }
-                      if (e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        setHighlightedResultIdx((prev) => Math.max(0, prev - 1));
-                        return;
-                      }
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        const trimmed = inlineQuery.trim();
-                        if (!trimmed) {
-                          onOpenAddMed();
-                          return;
-                        }
-                        if (onScanBarcode && onScanBarcode(trimmed)) {
-                          setInlineQuery('');
-                          setSearchFocused(false);
-                          return;
-                        }
-                        const chosen = searchResults[highlightedResultIdx] ?? searchResults[0];
-                        if (chosen) {
-                          handleSelectSearchItem(chosen.med, chosen.batch);
-                        } else if (onOpenQuickAdd) {
-                          onOpenQuickAdd({ initialName: trimmed });
-                          setInlineQuery('');
-                          setSearchFocused(false);
-                        }
-                      }
-                    }}
-                    placeholder={
-                      searchMode === 'salt'
-                        ? 'Type salt / composition & press Enter...'
-                        : 'Type medicine name, batch # or scan barcode (Enter to add, F2 for list)...'
-                    }
-                    aria-label="Inline product entry"
-                    className="w-full h-9 px-2 bg-transparent font-sans text-[13px] font-medium text-[#0b2e4e] placeholder:text-slate-400 focus:outline-none"
-                  />
-
-                  {inlineQuery && (
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setInlineQuery('');
-                        inlineSearchRef.current?.focus();
-                      }}
-                      className="px-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                      aria-label="Clear search"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">close</span>
-                    </button>
-                  )}
-                  {voiceSupported && (
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      onClick={togglePosVoice}
-                      title={voiceListening ? 'Listening... Tap to stop' : 'Bolkar dawai dhoondhein (Voice Search)'}
-                      aria-label="Voice search medicine"
-                      className={`h-7 px-2 mr-1 rounded flex items-center gap-1 text-[11px] font-bold cursor-pointer transition-colors shrink-0 ${
-                        voiceListening
-                          ? 'bg-red-600 text-white'
-                          : 'text-[#0b2e4e] hover:bg-[#dfeef7]'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[16px]">
-                        {voiceListening ? 'graphic_eq' : 'mic'}
-                      </span>
-                      <span className="hidden xl:inline">{voiceListening ? 'Bolein...' : 'Mic'}</span>
-                    </button>
-                  )}
-                  <span className="hidden xl:inline pr-2.5 text-[10.5px] text-slate-400 whitespace-nowrap shrink-0">
-                    Enter = Add · ↑ = Prev Row
-                  </span>
-
-                  {renderSearchPopover('up')}
-                </div>
-              </div>
+                          </td>
+                          <td className="py-2.5 px-2 text-center">
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeRowByKeyboard(line.lineId);
+                              }}
+                              aria-label={`Remove ${med.name}`}
+                              className="w-9 h-9 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[20px]">close</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+              <span className="hidden">{fillerRowCount}</span>
             </div>
           ) : (
-            /* MOBILE COMPACT MARG ENTRY + TOUCH CARDS (< 1024px) */
-            <div className="bg-white p-2.5 flex flex-col gap-2.5">
-              {/* Inline Mobile Search */}
-              <div ref={searchContainerRef} className="relative">
-                <div className="flex items-center h-11 rounded border border-[#7ea7bc] bg-[#f8fcff]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchMode((prev) => (prev === 'medicine' ? 'salt' : 'medicine'));
-                      inlineSearchRef.current?.focus();
-                    }}
-                    className={`h-8 ml-1.5 px-2.5 rounded text-[11px] font-mono font-bold shrink-0 cursor-pointer ${
-                      searchMode === 'salt'
-                        ? 'bg-[#047857] text-white'
-                        : 'bg-[#0b2e4e] text-white'
-                    }`}
-                  >
-                    {searchMode === 'salt' ? 'Salt' : 'Med'}
-                  </button>
-                  <input
-                    ref={inlineSearchRef}
-                    type="text"
-                    value={inlineQuery}
-                    onFocus={() => setSearchFocused(true)}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      const parsedGs1 = parseGs1PharmaBarcode(raw);
-                      setInlineQuery(parsedGs1?.batchNo ? parsedGs1.batchNo : raw);
-                      setSearchFocused(true);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        const trimmed = inlineQuery.trim();
-                        if (!trimmed) {
-                          onOpenAddMed();
-                          return;
-                        }
-                        if (onScanBarcode && onScanBarcode(trimmed)) {
-                          setInlineQuery('');
-                          setSearchFocused(false);
-                          return;
-                        }
-                        const chosen = searchResults[highlightedResultIdx] ?? searchResults[0];
-                        if (chosen) {
-                          handleSelectSearchItem(chosen.med, chosen.batch);
-                        } else if (onOpenQuickAdd) {
-                          onOpenQuickAdd({ initialName: trimmed });
-                          setInlineQuery('');
-                          setSearchFocused(false);
-                        }
-                      }
-                    }}
-                    placeholder="Type medicine, batch # or scan..."
-                    className="w-full h-10 px-2.5 bg-transparent text-[13.5px] font-medium text-[#0b2e4e] focus:outline-none"
-                  />
-                  {inlineQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setInlineQuery('')}
-                      className="px-2 text-slate-400"
-                      aria-label="Clear search"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">close</span>
-                    </button>
-                  )}
-                  {voiceSupported && (
-                    <button
-                      type="button"
-                      onClick={togglePosVoice}
-                      title={voiceListening ? 'Listening... Tap to stop' : 'Bolkar dawai dhoondhein'}
-                      aria-label="Voice search medicine"
-                      className={`min-h-[36px] min-w-[36px] mr-1 rounded-lg flex items-center justify-center cursor-pointer transition-colors shrink-0 ${
-                        voiceListening
-                          ? 'bg-red-600 text-white'
-                          : 'text-[#0b2e4e] hover:bg-[#dfeef7]'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[19px]">
-                        {voiceListening ? 'graphic_eq' : 'mic'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-                {renderSearchPopover()}
-              </div>
-
+            /* MOBILE ULTRA-CLEAN CARDS */
+            <div className="px-3 py-2 flex flex-col gap-2.5 bg-white">
               {validCartLines.length === 0 ? (
-                <div className="py-6 px-3 text-center border border-dashed border-[#9ab6c9] bg-[#f8fcff] flex flex-col items-center gap-2.5">
-                  <p className="text-[13.5px] font-bold text-[#0b2e4e]">
-                    No items in Sale Entry yet
+                <div className="py-10 px-4 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 flex flex-col items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[38px] text-slate-300">
+                    receipt_long
+                  </span>
+                  <p className="text-[16.5px] font-bold text-slate-700">
+                    No medicines in bill yet
                   </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={onOpenAddMed}
-                      className="min-h-[42px] px-4 py-2 rounded bg-[#047857] text-white font-mono text-[12px] font-bold cursor-pointer"
-                    >
-                      + Add Medicine
-                    </button>
-                    {onOpenQuickAdd && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenQuickAdd()}
-                        className="min-h-[42px] px-3.5 py-2 rounded bg-[#dfeef7] border border-[#8fb2c9] text-[#0b2e4e] font-mono text-[12px] font-bold cursor-pointer"
-                      >
-                        ⚡ Quick Add
-                      </button>
-                    )}
-                  </div>
+                  <p className="text-[13px] text-slate-500">
+                    Type, speak, or pick a group above
+                  </p>
                 </div>
               ) : (
-                validCartLines.map(({ line, med, batch }, index) => {
+                validCartLines.map(({ line, med, batch }) => {
                   const medBatches = activeBatchesByMedId.get(med.id) ?? [];
                   const metrics = computeLineMetrics(line, med, batch, billTier);
                   const expSeverity = getExpirySeverity(batch.expiryDate);
@@ -1820,118 +1756,70 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                     expSeverity === 'expired' ||
                     expSeverity === 'critical' ||
                     expSeverity === 'warning';
-                  const isLineFocused = focusedLineId === line.lineId;
                   const isJustAdded = recentlyAddedLineId === line.lineId;
+                  const canLoose = allowLooseTabs && med.packSize > 1;
 
                   return (
                     <div
                       key={line.lineId}
                       onFocusCapture={() => onFocusLine?.(line.lineId)}
                       onClick={() => onFocusLine?.(line.lineId)}
-                      className={`p-2.5 border bg-white flex flex-col gap-2 transition-colors ${
-                        isJustAdded
-                          ? 'sale-row-added border-[#059669]'
-                          : isLineFocused
-                          ? 'border-[#1d6fd6] bg-[#f4faff]'
-                          : 'border-[#9ab6c9]'
+                      className={`p-3 rounded-2xl border bg-white flex flex-col gap-2.5 transition-colors ${
+                        isJustAdded ? 'sale-row-added border-[#059669]' : 'border-slate-200'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-[11px] font-bold text-slate-400">
-                              #{index + 1}
+                          <div className="text-[16px] font-bold text-[#171D1C] leading-snug">
+                            {med.name}
+                          </div>
+                          <p className="font-mono text-[12px] text-slate-600 mt-0.5 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="font-semibold text-[#0b2e4e] whitespace-nowrap">
+                              Rate: {formatINR(metrics.tierRate)}/{canLoose ? 'str' : 'pack'}
+                              {canLoose && med.packSize > 1 && (
+                                <span className="font-normal text-slate-500">
+                                  {' '}({formatINR(round2(metrics.tierRate / med.packSize))}/tab)
+                                </span>
+                              )}
                             </span>
-                            <span className="text-[14px] font-bold text-[#0b2e4e]">
-                              {med.name}
-                            </span>
-                            {isJustAdded && (
-                              <span className="inline-flex items-center gap-0.5 text-[10.5px] font-mono font-bold text-[#047857]">
-                                <span className="material-symbols-outlined text-[13px]">check_circle</span>
-                                Added
+                            {showMoreOptions && (
+                              <span className="text-slate-500 whitespace-nowrap">
+                                #{batch.batchNo} · MRP {formatINR(batch.mrp)}
                               </span>
                             )}
-                          </div>
-                          <p className="font-mono text-[11px] text-slate-500 mt-0.5">
-                            #{batch.batchNo} ·{' '}
-                            <span className={isNearOrExpired ? 'text-red-600 font-bold' : ''}>
-                              Exp {batch.expiry}
-                            </span>{' '}
-                            · MRP {formatINR(batch.mrp)}
+                            {(showMoreOptions || isNearOrExpired) && (
+                              <span className={isNearOrExpired ? 'text-red-600 font-bold whitespace-nowrap' : 'text-slate-500 whitespace-nowrap'}>
+                                Exp {batch.expiry}
+                              </span>
+                            )}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="font-mono text-[14.5px] font-extrabold text-[#0b2e4e] tabular-nums mr-1">
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="font-mono text-[17px] font-extrabold text-[#171D1C] tabular-nums">
                             {formatINR(metrics.lineTotalInclTax)}
                           </span>
                           <button
                             type="button"
-                            onClick={() => onOpenSaltAlt(med.id)}
-                            aria-label={`Salt alternatives for ${med.name}`}
-                            className="w-9 h-9 flex items-center justify-center rounded bg-[#dfeef7] text-[#0b2e4e]"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
-                          </button>
-                          <button
-                            type="button"
                             onClick={() => removeRowByKeyboard(line.lineId)}
                             aria-label={`Remove ${med.name}`}
-                            className="w-9 h-9 flex items-center justify-center rounded bg-slate-100 text-slate-600 hover:text-red-600"
+                            className="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 text-slate-500 hover:text-red-600"
                           >
-                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                            <span className="material-symbols-outlined text-[20px]">close</span>
                           </button>
                         </div>
                       </div>
 
-                      {medBatches.length > 1 && (
-                        <select
-                          value={batch.id}
-                          onChange={(e) => onChangeBatch(line.lineId, e.target.value)}
-                          className="h-9 px-2 rounded bg-[#f8fcff] border border-[#9ab6c9] text-[#0b2e4e] font-mono text-[11.5px] font-bold"
-                        >
-                          {medBatches.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              Batch #{b.batchNo} ({b.stripsInStock}S · Exp {b.expiry})
-                            </option>
-                          ))}
-                        </select>
-                      )}
-
-                      {allowLooseTabs && med.packSize > 1 && (
-                        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#f4f9fc] border border-[#cde0ec] font-mono">
-                          <span className="text-[10.5px] text-slate-600 tabular-nums">
-                            1 Strip = {med.packSize} {med.packUnit} · ₹{round2(metrics.tierRate / med.packSize)}/{med.packUnit}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (line.strips > 0) {
-                                onSetLineQty(line.lineId, 0, Math.max(1, line.looseTabs));
-                              } else {
-                                onSetLineQty(line.lineId, 1, 0);
-                              }
-                            }}
-                            className={`px-2.5 py-1 rounded text-[10.5px] font-bold cursor-pointer border transition-colors whitespace-nowrap ${
-                              line.strips === 0
-                                ? 'bg-[#047857] border-[#047857] text-white'
-                                : 'bg-white border-[#9ab6c9] text-[#0b3b60] hover:bg-[#047857] hover:text-white hover:border-[#047857]'
-                            }`}
-                          >
-                            {line.strips === 0 ? 'Loose Active · Switch Strip' : 'Sell Loose Only'}
-                          </button>
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+                      {/* ONLY 2 BIG CLEAN STEPPERS BY DEFAULT: Strip & Loose */}
+                      <div className={`grid gap-2.5 ${canLoose ? 'grid-cols-2' : 'grid-cols-1 max-w-[200px]'}`}>
                         <div>
-                          <span className="text-[10px] font-bold text-slate-500 block mb-0.5">
-                            {allowLooseTabs && med.packSize > 1 ? 'STRIP / PACK' : `QTY (${med.packUnit})`}
+                          <span className="text-[11.5px] font-bold text-slate-500 block mb-1">
+                            Strip
                           </span>
-                          <div className="flex items-center border border-[#9ab6c9] bg-white rounded overflow-hidden">
+                          <div className="flex items-center border border-slate-300 bg-white rounded-xl overflow-hidden">
                             <button
                               type="button"
                               onClick={() => onUpdateQty(line.lineId, -1, 0)}
-                              className="w-8 h-9 flex items-center justify-center font-bold text-[#0b2e4e] bg-[#dfeef7]"
+                              className="w-10 h-11 flex items-center justify-center font-bold text-[19px] text-[#0b2e4e] bg-slate-100 active:bg-slate-200"
                             >
                               −
                             </button>
@@ -1939,7 +1827,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                               inputRefCallback={registerField(`${line.lineId}:strips`)}
                               ariaLabel={`Strips for ${med.name}`}
                               value={line.strips}
-                              minValue={allowLooseTabs && med.packSize > 1 ? 0 : 1}
+                              minValue={canLoose ? 0 : 1}
                               onCommit={(nextVal) =>
                                 onSetLineQty(line.lineId, nextVal, line.looseTabs)
                               }
@@ -1947,36 +1835,36 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                               onEnter={() => advanceAfterKey(`${line.lineId}:strips`)}
                               onVerticalMove={(d) => moveRowVertical(line.lineId, 'strips', d)}
                               onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                              className="w-full h-9 text-center font-bold text-[#0b2e4e] tabular-nums focus:outline-none"
+                              className="w-full h-11 text-center font-mono text-[16px] font-bold text-[#0b2e4e] tabular-nums focus:outline-none"
                             />
                             <button
                               type="button"
                               onClick={() => onUpdateQty(line.lineId, 1, 0)}
-                              className="w-8 h-9 flex items-center justify-center font-bold text-[#0b2e4e] bg-[#dfeef7]"
+                              className="w-10 h-11 flex items-center justify-center font-bold text-[19px] text-[#0b2e4e] bg-slate-100 active:bg-slate-200"
                             >
                               +
                             </button>
                           </div>
                         </div>
 
-                        {allowLooseTabs && med.packSize > 1 && (
+                        {canLoose && (
                           <div>
-                            <span className="text-[10px] font-bold text-[#047857] block mb-0.5">
-                              LOOSE ({med.packUnit})
+                            <span className="text-[11.5px] font-bold text-[#047857] block mb-1">
+                              Loose (Tab)
                             </span>
-                            <div className="flex items-center border border-[#047857]/60 bg-white rounded overflow-hidden">
+                            <div className="flex items-center border border-[#006763]/60 bg-white rounded-xl overflow-hidden">
                               <button
                                 type="button"
                                 onClick={() => onUpdateQty(line.lineId, 0, -1)}
-                                className="w-8 h-9 flex items-center justify-center font-bold text-[#047857] bg-emerald-50"
+                                className="w-10 h-11 flex items-center justify-center font-bold text-[19px] text-[#003734] bg-[#e6f3f1] active:bg-[#cce8e3]"
                               >
                                 −
                               </button>
                               <QtyNumericInput
                                 inputRefCallback={registerField(`${line.lineId}:loose`)}
-                                ariaLabel={`Loose ${med.packUnit} for ${med.name}`}
+                                ariaLabel={`Loose tabs for ${med.name}`}
                                 value={line.looseTabs}
-                                minValue={line.strips === 0 ? 1 : 0}
+                                minValue={looseZeroStrDefault ? 0 : line.strips === 0 ? 1 : 0}
                                 onCommit={(nextTabs) =>
                                   onSetLineQty(line.lineId, line.strips, nextTabs)
                                 }
@@ -1984,83 +1872,116 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                                 onEnter={() => advanceAfterKey(`${line.lineId}:loose`)}
                                 onVerticalMove={(d) => moveRowVertical(line.lineId, 'loose', d)}
                                 onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                                className="w-full h-9 text-center font-bold text-[#047857] tabular-nums focus:outline-none"
+                                className="w-full h-11 text-center font-mono text-[16px] font-bold text-[#047857] tabular-nums focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => onUpdateQty(line.lineId, 0, 1)}
-                                className="w-8 h-9 flex items-center justify-center font-bold text-[#047857] bg-emerald-50"
+                                className="w-10 h-11 flex items-center justify-center font-bold text-[19px] text-[#003734] bg-[#e6f3f1] active:bg-[#cce8e3]"
                               >
                                 +
                               </button>
                             </div>
                           </div>
                         )}
-
-                        {showFreeColumn && onUpdateLineFree && (
-                          <div>
-                            <span className="text-[10px] font-bold text-[#047857] block mb-0.5">
-                              FREE
-                            </span>
-                            <QtyNumericInput
-                              inputRefCallback={registerField(`${line.lineId}:free`)}
-                              ariaLabel={`Free strips for ${med.name}`}
-                              value={line.freeStrips ?? 0}
-                              minValue={0}
-                              onCommit={(nextFree) => onUpdateLineFree(line.lineId, nextFree)}
-                              onStep={(delta) =>
-                                onUpdateLineFree(
-                                  line.lineId,
-                                  Math.max(0, (line.freeStrips ?? 0) + delta)
-                                )
-                              }
-                              onEnter={() => advanceAfterKey(`${line.lineId}:free`)}
-                              onVerticalMove={(d) => moveRowVertical(line.lineId, 'free', d)}
-                              onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                              className="w-full h-9 px-2 text-center font-bold text-[#047857] bg-white border border-[#9ab6c9] rounded tabular-nums"
-                            />
-                          </div>
-                        )}
-
-                        <div>
-                          <span className="text-[10px] font-bold text-slate-500 block mb-0.5">
-                            RATE (₹)
-                          </span>
-                          <SellingRateInput
-                            inputRefCallback={registerField(`${line.lineId}:rate`)}
-                            medName={med.name}
-                            resetKey={`${line.batchId}-${billTier}`}
-                            customRate={line.customRate}
-                            defaultRate={metrics.tierRate}
-                            onChangeRate={(val) => onUpdateLineRate(line.lineId, val)}
-                            onEnter={() => advanceAfterKey(`${line.lineId}:rate`)}
-                            onVerticalMove={(d) => moveRowVertical(line.lineId, 'rate', d)}
-                            onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                          />
-                        </div>
-
-                        <div>
-                          <span className="text-[10px] font-bold text-slate-500 block mb-0.5">
-                            DIS% / ₹
-                          </span>
-                          <ItemDiscountInput
-                            inputRefCallback={registerField(`${line.lineId}:disc`)}
-                            medName={med.name}
-                            mode={line.discMode ?? 'pct'}
-                            discPct={line.discPct}
-                            discAmt={line.discAmt ?? 0}
-                            baseAmount={metrics.baseBeforeDisc}
-                            effectiveDiscPct={metrics.effectiveDisc}
-                            effectiveDiscAmt={metrics.tradeDiscount}
-                            onChange={(pct, mode, amt) =>
-                              onUpdateLineDisc(line.lineId, pct, mode, amt)
-                            }
-                            onEnter={() => advanceAfterKey(`${line.lineId}:disc`)}
-                            onVerticalMove={(d) => moveRowVertical(line.lineId, 'disc', d)}
-                            onRemoveRow={() => removeRowByKeyboard(line.lineId)}
-                          />
-                        </div>
                       </div>
+
+                      {/* Advanced line controls only when More Options is open */}
+                      {showMoreOptions && (
+                        <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {medBatches.length > 1 && (
+                              <select
+                                value={batch.id}
+                                onChange={(e) => onChangeBatch(line.lineId, e.target.value)}
+                                className="flex-1 min-w-[140px] h-9 px-2 rounded-lg bg-slate-50 border border-slate-300 text-[#0b2e4e] font-mono text-[12px] font-bold"
+                              >
+                                {medBatches.map((b) => (
+                                  <option key={b.id} value={b.id}>
+                                    Batch #{b.batchNo} ({b.stripsInStock} str)
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onOpenSaltAlt(med.id)}
+                              className="h-9 px-3 rounded-lg bg-[#dfeef7] text-[#0b2e4e] text-[12px] font-bold inline-flex items-center gap-1"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+                              Substitute
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {showFreeColumn && onUpdateLineFree && (
+                              <div>
+                                <span className="text-[11px] font-bold text-[#047857] block mb-0.5">
+                                  Free
+                                </span>
+                                <QtyNumericInput
+                                  inputRefCallback={registerField(`${line.lineId}:free`)}
+                                  ariaLabel={`Free strips for ${med.name}`}
+                                  value={line.freeStrips ?? 0}
+                                  minValue={0}
+                                  onCommit={(nextFree) =>
+                                    onUpdateLineFree(line.lineId, nextFree)
+                                  }
+                                  onStep={(delta) =>
+                                    onUpdateLineFree(
+                                      line.lineId,
+                                      Math.max(0, (line.freeStrips ?? 0) + delta)
+                                    )
+                                  }
+                                  onEnter={() => advanceAfterKey(`${line.lineId}:free`)}
+                                  onVerticalMove={(d) => moveRowVertical(line.lineId, 'free', d)}
+                                  onRemoveRow={() => removeRowByKeyboard(line.lineId)}
+                                  className="w-full h-9 px-2 text-center font-bold text-[#047857] bg-white border border-slate-300 rounded-lg tabular-nums"
+                                />
+                              </div>
+                            )}
+
+                            <div>
+                              <span className="text-[11px] font-bold text-slate-500 block mb-0.5">
+                                Rate (₹)
+                              </span>
+                              <SellingRateInput
+                                inputRefCallback={registerField(`${line.lineId}:rate`)}
+                                medName={med.name}
+                                resetKey={`${line.batchId}-${billTier}`}
+                                customRate={line.customRate}
+                                defaultRate={metrics.tierRate}
+                                onChangeRate={(val) => onUpdateLineRate(line.lineId, val)}
+                                onEnter={() => advanceAfterKey(`${line.lineId}:rate`)}
+                                onVerticalMove={(d) => moveRowVertical(line.lineId, 'rate', d)}
+                                onRemoveRow={() => removeRowByKeyboard(line.lineId)}
+                              />
+                            </div>
+
+                            <div>
+                              <span className="text-[11px] font-bold text-slate-500 block mb-0.5">
+                                Disc % / ₹
+                              </span>
+                              <ItemDiscountInput
+                                inputRefCallback={registerField(`${line.lineId}:disc`)}
+                                medName={med.name}
+                                mode={line.discMode ?? 'pct'}
+                                discPct={line.discPct}
+                                discAmt={line.discAmt ?? 0}
+                                baseAmount={metrics.baseBeforeDisc}
+                                effectiveDiscPct={metrics.effectiveDisc}
+                                effectiveDiscAmt={metrics.tradeDiscount}
+                                onChange={(pct, mode, amt) =>
+                                  onUpdateLineDisc(line.lineId, pct, mode, amt)
+                                }
+                                onEnter={() => advanceAfterKey(`${line.lineId}:disc`)}
+                                onVerticalMove={(d) => moveRowVertical(line.lineId, 'disc', d)}
+                                onRemoveRow={() => removeRowByKeyboard(line.lineId)}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -2068,12 +1989,11 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
             </div>
           )}
 
-          {/* Bio-equivalent Generic Substitute Banner (if applicable) */}
-          {showGenericSwap && suggestedSwap && billTier === 'retail' && (
-            <div className="shrink-0 bg-amber-50 border-y border-amber-300 px-3 py-1.5 flex items-center justify-between gap-2 font-mono text-[11px]">
+          {/* Optional Generic Substitute Banner (only inside More Options) */}
+          {showMoreOptions && showGenericSwap && suggestedSwap && billTier === 'retail' && (
+            <div className="shrink-0 bg-amber-50 border-t border-amber-300 px-4 py-2 flex items-center justify-between gap-2 text-[12.5px]">
               <span className="text-amber-950 truncate">
-                Generic Substitute: <strong>{suggestedSwap.toMed.name}</strong> saves patient{' '}
-                <strong>{formatINR(suggestedSwap.totalSavings)}</strong>
+                Cheaper option: <strong>{suggestedSwap.toMed.name}</strong> (save {formatINR(suggestedSwap.totalSavings)})
               </span>
               <button
                 type="button"
@@ -2084,17 +2004,18 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                     suggestedSwap.toBatch.id
                   )
                 }
-                className="px-2.5 py-0.5 rounded bg-white border border-amber-400 text-[#0b2e4e] font-bold hover:bg-[#0b2e4e] hover:text-white cursor-pointer shrink-0"
+                className="px-3 py-1 rounded-lg bg-white border border-amber-400 text-[#0b2e4e] font-bold hover:bg-[#0b2e4e] hover:text-white cursor-pointer shrink-0"
               >
-                Switch
+                Swap
               </button>
             </div>
           )}
 
-          {/* Live Drug Safety (Duplicate Salt / Interaction) & Below-Cost Loss Warning */}
+          {/* Real Safety Warnings (always visible when triggered) */}
           {(cartSafetyAlerts.some((a) => a.kind !== 'schedule-h1') ||
-            lossMarginLines.length > 0) && (
-            <div className="shrink-0 bg-[#FEF3C7] border-t border-[#F59E0B]/60 px-3 py-1.5 flex flex-col gap-1 font-mono text-[11px] text-[#78350F]">
+            lossMarginLines.length > 0 ||
+            creditExceeded) && (
+            <div className="shrink-0 bg-[#FEF3C7] border-t border-[#F59E0B]/60 px-4 py-2 flex flex-col gap-1 text-[12.5px] text-[#78350F]">
               {cartSafetyAlerts
                 .filter((a) => a.kind !== 'schedule-h1')
                 .slice(0, 2)
@@ -2105,7 +2026,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                       al.severity === 'high' ? 'text-[#93000A] font-bold' : 'font-semibold'
                     }`}
                   >
-                    <span className="shrink-0">{al.severity === 'high' ? '⚠' : '•'}</span>
+                    <span className="shrink-0">⚠</span>
                     <span>
                       <strong>{al.title}:</strong> {al.detail}
                     </span>
@@ -2115,234 +2036,57 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                 <div className="flex items-start gap-1.5 leading-tight text-[#93000A] font-bold">
                   <span className="shrink-0">₹</span>
                   <span>
-                    Low/Loss Margin on {lossMarginLines.map((l) => l.med.name).slice(0, 2).join(', ')}
-                    {lossMarginLines.length > 2 ? ` +${lossMarginLines.length - 2}` : ''} — rate/discount check karein.
+                    Loss margin: {lossMarginLines.map((l) => l.med.name).slice(0, 2).join(', ')} — check rate.
+                  </span>
+                </div>
+              )}
+              {creditExceeded && (
+                <div className="flex items-start gap-1.5 leading-tight text-red-800 font-bold">
+                  <span>
+                    Credit limit exceeded ({formatINR(customer.creditLimit, false)})
+                    {appSettings.sales.enforceCreditLimit ? ' — bill blocked.' : ''}
                   </span>
                 </div>
               )}
             </div>
           )}
 
-          {/* 4. MARG BOTTOM 3-BOX INSPECTOR + TENDER + FINANCIAL TOTALS */}
-          <section
-            ref={checkoutSectionRef}
-            aria-label="Marg Sale Summary and Tender"
-            className={`shrink-0 bg-[#dfeef7] border-t border-[#587c82] grid font-mono text-[12px] ${
-              isDesktop ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1'
-            }`}
-          >
-            {/* LEFT PANEL (5 cols): Item / MRP / Stock / Batch Inspector */}
-            <div className={`${isDesktop ? 'lg:col-span-5 lg:border-r lg:border-b-0' : ''} p-3 border-b border-[#587c82] flex flex-col justify-between gap-1.5`}>
-              <div className="grid grid-cols-[72px_1fr] gap-y-1 gap-x-2 items-baseline">
-                <span className="text-[#0b2e4e] font-bold">Item   :</span>
-                <span className="font-sans text-[13px] font-bold text-[#0b2e4e] truncate">
-                  {inspectedEntry
-                    ? `${inspectedEntry.med.name} (${inspectedEntry.med.salt})`
-                    : '—'}
-                </span>
-
-                <span className="text-[#0b2e4e] font-bold">MRP    :</span>
-                <div className="flex items-center justify-between gap-4 tabular-nums">
-                  <span className="font-bold text-slate-900">
-                    {inspectedEntry ? formatINR(inspectedEntry.batch.mrp) : '—'}
-                  </span>
-                  <span className="text-slate-600">
-                    PTR :{' '}
-                    <strong className="text-[#0b2e4e]">
-                      {inspectedEntry ? formatINR(inspectedEntry.batch.ptr) : '—'}
-                    </strong>
-                  </span>
+          {/* Extra Details Inspector & Discount (only when More Options is ON) */}
+          {showMoreOptions && (
+            <div className="shrink-0 bg-[#f8fbfa] border-t border-slate-200 px-4 py-2.5 grid grid-cols-1 md:grid-cols-2 gap-3 text-[12.5px]">
+              <div className="flex flex-col gap-0.5 text-slate-600 font-mono">
+                <div className="font-sans font-bold text-[#0b2e4e] truncate">
+                  {inspectedEntry ? inspectedEntry.med.name : 'No medicine selected'}
                 </div>
-
-                <span className="text-[#0b2e4e] font-bold">Batch  :</span>
-                <div className="flex items-center justify-between gap-4 tabular-nums">
-                  <span className="font-semibold text-slate-900">
-                    {inspectedEntry ? `#${inspectedEntry.batch.batchNo}` : '—'}
-                  </span>
-                  <span className="text-slate-600">
-                    Stock:{' '}
-                    <strong className="text-[#047857]">
-                      {inspectedEntry
-                        ? `${inspectedEntry.batch.stripsInStock}S${
-                            inspectedEntry.batch.looseTabsInStock > 0
-                              ? `+${inspectedEntry.batch.looseTabsInStock}T`
-                              : ''
-                          }`
-                        : '—'}
-                    </strong>
-                  </span>
-                </div>
-
-                <span className="text-[#0b2e4e] font-bold">Exp    :</span>
-                <div className="flex items-center justify-between gap-4 tabular-nums">
-                  <span className="text-slate-900">
-                    {inspectedEntry ? inspectedEntry.batch.expiry : '—'}
-                  </span>
-                  <span className="text-slate-600">
-                    Rack:{' '}
-                    <strong className="text-[#0b2e4e]">
-                      {inspectedEntry ? inspectedEntry.med.rack : '—'}
-                    </strong>
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-1 border-t border-[#b8cedc] flex items-center justify-between text-[10.5px] text-slate-600">
-                <span>Items: {validCartLines.length} · Qty: {summary.totalStrips}S</span>
-                {isDesktop && (
-                  <span className="hidden xl:inline">F2 Catalog · F4 Salt Alt · F9 Disc · F10 Save</span>
+                {inspectedEntry && (
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px]">
+                    <span>MRP {formatINR(inspectedEntry.batch.mrp)}</span>
+                    <span>PTR {formatINR(inspectedEntry.batch.ptr)}</span>
+                    <span>Batch #{inspectedEntry.batch.batchNo}</span>
+                    <span>Stock {inspectedEntry.batch.stripsInStock} str</span>
+                    <span>Rack {inspectedEntry.med.rack}</span>
+                  </div>
                 )}
               </div>
-            </div>
 
-            {/* MIDDLE PANEL (3 cols): Payment / Tender Channel & Cash Given */}
-            <div className={`${isDesktop ? 'lg:col-span-3 lg:border-r lg:border-b-0' : ''} p-3 border-b border-[#587c82] flex flex-col justify-between gap-2`}>
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-bold text-[#0b2e4e] uppercase tracking-wide">
-                  Payment Mode
-                </span>
-                <div className="grid grid-cols-3 border border-[#8fb2c9] bg-white rounded overflow-hidden">
-                  {[
-                    { id: 'cash' as TenderChannel, label: 'Cash' },
-                    { id: 'upi' as TenderChannel, label: 'UPI/QR' },
-                    { id: 'khata' as TenderChannel, label: 'Khata' },
-                  ].map((ch) => {
-                    const active = tenderChannel === ch.id;
-                    return (
-                      <button
-                        key={ch.id}
-                        type="button"
-                        onClick={() => onSetTenderChannel(ch.id)}
-                        className={`min-h-[34px] lg:min-h-0 lg:h-7 px-1.5 text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-[#0b2e4e] text-white'
-                            : 'text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        {ch.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {tenderChannel === 'cash' ? (
-                (() => {
-                  const tenderedNum = parseFloat(cashTendered) || 0;
-                  const diff = round2(tenderedNum - summary.netPayable);
-                  return (
-                    <div className="flex flex-col gap-1.5 tabular-nums text-[11px]">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-bold text-[#0b2e4e]">Cash :</span>
-                        <input
-                          ref={registerField('bill:cashGiven')}
-                          type="text"
-                          inputMode="decimal"
-                          aria-label="Cash received from customer"
-                          placeholder={String(summary.netPayable)}
-                          value={cashTendered}
-                          onFocus={(e) => e.target.select()}
-                          onKeyDown={(e) => {
-                            if (e.key.toLowerCase() === 'e') {
-                              e.preventDefault();
-                              setCashTendered(String(summary.netPayable));
-                            } else if (e.key === 'Enter') {
-                              e.preventDefault();
-                              advanceAfterKey('bill:cashGiven');
-                            }
-                          }}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            if (raw === '' || /^\d*\.?\d*$/.test(raw)) {
-                              setCashTendered(raw);
-                            }
-                          }}
-                          className="w-24 h-7 px-1.5 bg-white border border-[#8fb2c9] text-right font-bold text-[#0b2e4e] focus:border-[#1d6fd6] focus:outline-none"
-                        />
-                      </div>
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <button
-                          type="button"
-                          tabIndex={-1}
-                          onClick={() => setCashTendered(String(summary.netPayable))}
-                          className="px-1.5 py-0.5 bg-white hover:bg-[#0b2e4e] hover:text-white border border-[#9ab6c9] text-[10px] font-bold text-[#0b2e4e] cursor-pointer"
-                        >
-                          Exact
-                        </button>
-                        {[100, 200, 500].map((note) => (
-                          <button
-                            key={note}
-                            type="button"
-                            tabIndex={-1}
-                            onClick={() => setCashTendered(String(note))}
-                            className="px-1.5 py-0.5 bg-white hover:bg-[#0b2e4e] hover:text-white border border-[#9ab6c9] text-[10px] font-semibold text-slate-700 cursor-pointer"
-                          >
-                            ₹{note}
-                          </button>
-                        ))}
-                      </div>
-                      {validCartLines.length > 0 && tenderedNum > 0 && (
-                        <div
-                          className={`flex items-center justify-between px-2 py-0.5 font-bold ${
-                            diff >= 0
-                              ? 'bg-emerald-100 text-[#047857]'
-                              : 'bg-red-100 text-red-700'
-                          }`}
-                        >
-                          <span>{diff >= 0 ? 'Return :' : 'Due :'}</span>
-                          <span>{formatINR(Math.abs(diff))}</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()
-              ) : (
-                <div className="text-[11px] text-slate-600 py-1">
-                  {tenderChannel === 'upi'
-                    ? isDesktop
-                      ? 'Dynamic UPI QR opens on Save [F10].'
-                      : 'UPI QR opens when you tap Save & Print.'
-                    : `Khata Ledger · ${partyTitle}`}
-                </div>
-              )}
-
-              {creditExceeded && (
-                <div className="p-1.5 bg-red-100 border border-red-300 text-red-800 text-[10.5px] font-bold">
-                  Credit limit exceeded ({formatINR(customer.creditLimit, false)})
-                  {appSettings.sales.enforceCreditLimit ? ' — Save blocked.' : ''}
-                </div>
-              )}
-            </div>
-
-            {/* RIGHT PANEL (4 cols): Classic Marg Financial Totals */}
-            {(() => {
-              const afterItemTotal = Math.max(
-                0,
-                round2(summary.baseAmountBeforeDisc - summary.itemDiscountTotal)
-              );
-              const billDiscPctEquiv =
-                afterItemTotal > 0
-                  ? round2((summary.billDiscountAmount / afterItemTotal) * 100)
-                  : 0;
-
-              return (
-                <div className={`${isDesktop ? 'lg:col-span-4' : ''} p-3 flex flex-col justify-between gap-1.5 tabular-nums`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#0b2e4e] font-bold">VALUE OF GOODS :</span>
-                    <span className="font-bold text-slate-900">
-                      {formatINR(summary.subtotalMrp)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
+              {(() => {
+                const afterItemTotal = Math.max(
+                  0,
+                  round2(summary.baseAmountBeforeDisc - summary.itemDiscountTotal)
+                );
+                const billDiscPctEquiv =
+                  afterItemTotal > 0
+                    ? round2((summary.billDiscountAmount / afterItemTotal) * 100)
+                    : 0;
+                return (
+                  <div className="flex flex-wrap items-center justify-between md:justify-end gap-3 tabular-nums font-mono">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[#0b2e4e] font-bold">DISCOUNT :</span>
-                      <div className="inline-flex border border-[#8fb2c9] bg-white rounded-xs overflow-hidden">
+                      <span className="font-sans font-bold text-slate-700">Disc:</span>
+                      <div className="inline-flex border border-slate-300 bg-white rounded-lg overflow-hidden">
                         {(['pct', 'amt'] as const).map((m) => (
                           <button
                             key={m}
                             type="button"
-                            tabIndex={-1}
                             onClick={() => {
                               if (billDiscount.mode === m) return;
                               if (m === 'amt') {
@@ -2357,7 +2101,7 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                                 });
                               }
                             }}
-                            className={`px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
+                            className={`px-2 py-1 text-[11.5px] font-bold cursor-pointer ${
                               billDiscount.mode === m
                                 ? 'bg-[#0b2e4e] text-white'
                                 : 'text-slate-500'
@@ -2371,22 +2115,12 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                         ref={registerField('bill:discount')}
                         type="text"
                         inputMode="decimal"
-                        aria-label="Bill discount value"
+                        aria-label="Bill discount"
                         value={billDiscount.value === 0 ? '' : String(billDiscount.value)}
                         placeholder="0"
                         onFocus={(e) => e.target.select()}
                         onKeyDown={(e) => {
-                          if (e.key === '%' || e.key.toLowerCase() === 'p') {
-                            e.preventDefault();
-                            if (billDiscount.mode !== 'pct') {
-                              onSetBillDiscount({ mode: 'pct', value: billDiscPctEquiv });
-                            }
-                          } else if (e.key === '₹' || e.key.toLowerCase() === 'r') {
-                            e.preventDefault();
-                            if (billDiscount.mode !== 'amt') {
-                              onSetBillDiscount({ mode: 'amt', value: summary.billDiscountAmount });
-                            }
-                          } else if (e.key === 'Enter') {
+                          if (e.key === 'Enter') {
                             e.preventDefault();
                             advanceAfterKey('bill:discount');
                           }
@@ -2405,249 +2139,173 @@ export const PosBillingView: React.FC<PosBillingViewProps> = ({
                             });
                           }
                         }}
-                        className="w-12 h-6 px-1 bg-white border border-[#8fb2c9] text-right font-bold text-[#047857] focus:border-[#1d6fd6] focus:outline-none"
+                        className="w-16 h-8 px-2 bg-white border border-slate-300 rounded-lg text-right font-bold text-[#047857] focus:border-[#006763] focus:outline-none"
                       />
                     </div>
-                    <span className="font-bold text-[#047857]">
-                      - {formatINR(round2(summary.itemDiscountTotal + summary.billDiscountAmount))}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#0b2e4e] font-bold">
-                      GST ({gstHalfRateLabel}×2) :
-                    </span>
-                    <span className="text-slate-800 font-semibold">
+                    <div className="text-[11.5px] text-slate-500">
+                      Items: {formatINR(summary.subtotalMrp)} · GST ({gstHalfRateLabel}×2):{' '}
                       {formatINR(round2(summary.cgstTotal + summary.sgstTotal))}
-                    </span>
+                    </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
-                    <span>ROUND OFF :</span>
-                    <span>
-                      {summary.roundOff >= 0 ? '+' : ''}
-                      {formatINR(summary.roundOff)}
-                    </span>
-                  </div>
-
-                  <div className="pt-1.5 mt-0.5 border-t border-[#6f94aa] flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-extrabold text-[#0b2e4e]">
-                      NET AMOUNT :
-                    </span>
-                    <span
-                      key={netAmountBumpTick}
-                      className={`text-[20px] font-extrabold text-[#0b2e4e] tracking-tight inline-block ${
-                        netAmountBumpTick > 0 ? 'sale-amount-bump' : ''
-                      }`}
-                    >
-                      {formatINR(summary.netPayable)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })()}
-          </section>
-
-          {/* 5. BOTTOM COMMAND TOOLBAR */}
-          {isDesktop ? (
-            <div className="shrink-0 bg-[#294d50] text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={onOpenAddMed}
-                  className="px-2.5 py-1 rounded bg-white/12 hover:bg-white/20 text-white font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[15px]">add_box</span>
-                  <span>Add [F2]</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const focusedLine = validCartLines.find((c) => c.line.lineId === focusedLineId);
-                    onOpenSaltAlt(
-                      focusedLine?.line.medicineId ?? validCartLines[0]?.line.medicineId
-                    );
-                  }}
-                  className="px-2.5 py-1 rounded bg-white/12 hover:bg-white/20 text-white font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
-                  <span>Salt Alt [F4]</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenEditDoctorPatient}
-                  className="px-2.5 py-1 rounded bg-white/12 hover:bg-white/20 text-white font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[15px]">person_search</span>
-                  <span>Party [F7]</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenHeldBills}
-                  className="px-2.5 py-1 rounded bg-white/12 hover:bg-white/20 text-white font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[15px]">folder_open</span>
-                  <span>Held ({heldBillsCount})</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-wrap ml-auto">
-                <button
-                  type="button"
-                  disabled={validCartLines.length === 0}
-                  onClick={onHoldBill}
-                  className="px-2.5 py-1 rounded bg-white/12 hover:bg-white/20 disabled:opacity-40 text-white font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[15px]">pause_circle</span>
-                  <span>Hold [F6]</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={validCartLines.length === 0}
-                  onClick={onDiscardBill}
-                  className="px-2.5 py-1 rounded bg-white/12 hover:bg-red-600/90 disabled:opacity-40 text-white font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <span className="material-symbols-outlined text-[15px]">delete</span>
-                  <span>Clear</span>
-                </button>
-                {validCartLines.length > 0 && liveWaPayload.waPhone && tenderChannel !== 'upi' && (
-                  <a
-                    href={liveWaPayload.waHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onPointerDown={unlockAudioContext}
-                    onClick={(e) => {
-                      if (creditExceeded && appSettings.sales.enforceCreditLimit) {
-                        e.preventDefault();
-                        onSaveAndPrint();
-                        return;
-                      }
-                      (onSaveAndWhatsApp ?? onSaveAndPrint)();
-                    }}
-                    className="py-1.5 px-3.5 rounded bg-[#006763] hover:bg-[#004d4a] active:scale-[0.97] transition-all text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
-                  >
-                    <span className="material-symbols-outlined text-[17px]">chat</span>
-                    <span className="tabular-nums">
-                      Save &amp; WhatsApp ({liveWaPayload.displayPhone})
-                    </span>
-                  </a>
-                )}
-                <button
-                  ref={registerField('bill:saveBtn')}
-                  type="button"
-                  disabled={validCartLines.length === 0}
-                  onPointerDown={unlockAudioContext}
-                  onClick={onSaveAndPrint}
-                  className="py-1.5 px-4 rounded bg-[#059669] hover:bg-[#047857] active:scale-[0.97] transition-all disabled:opacity-45 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
-                >
-                  <span className="material-symbols-outlined text-[18px]">task_alt</span>
-                  <span>
-                    Save Sale &amp; Bill
-                    {validCartLines.length > 0 ? ` · ${formatINR(summary.netPayable)}` : ''} [F10]
-                  </span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="bg-slate-50 border-t border-slate-200 p-3 flex flex-col gap-2.5">
-              <div className="grid grid-cols-3 gap-1.5 text-[11.5px] font-bold">
-                <button
-                  type="button"
-                  onClick={onOpenAddMed}
-                  className="min-h-[40px] px-2 rounded-xl bg-white border border-slate-300 text-[#0b3b60] inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add_box</span>
-                  <span>Add Med</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const focusedLine = validCartLines.find((c) => c.line.lineId === focusedLineId);
-                    onOpenSaltAlt(
-                      focusedLine?.line.medicineId ?? validCartLines[0]?.line.medicineId
-                    );
-                  }}
-                  className="min-h-[40px] px-2 rounded-xl bg-white border border-slate-300 text-[#0b3b60] inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
-                  <span>Salt Alt</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenEditDoctorPatient}
-                  className="min-h-[40px] px-2 rounded-xl bg-white border border-slate-300 text-[#0b3b60] inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">person_search</span>
-                  <span>Party</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenHeldBills}
-                  className="min-h-[40px] px-2 rounded-xl bg-white border border-slate-300 text-slate-700 inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">folder_open</span>
-                  <span>Held ({heldBillsCount})</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={validCartLines.length === 0}
-                  onClick={onHoldBill}
-                  className="min-h-[40px] px-2 rounded-xl bg-white border border-slate-300 text-slate-700 disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">pause_circle</span>
-                  <span>Hold Bill</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={validCartLines.length === 0}
-                  onClick={onDiscardBill}
-                  className="min-h-[40px] px-2 rounded-xl bg-white border border-red-200 text-red-700 disabled:opacity-40 inline-flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">delete</span>
-                  <span>Clear</span>
-                </button>
-              </div>
-              <div className="flex flex-col gap-2">
-                {validCartLines.length > 0 && liveWaPayload.waPhone && tenderChannel !== 'upi' && (
-                  <a
-                    href={liveWaPayload.waHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onPointerDown={unlockAudioContext}
-                    onClick={(e) => {
-                      if (creditExceeded && appSettings.sales.enforceCreditLimit) {
-                        e.preventDefault();
-                        onSaveAndPrint();
-                        return;
-                      }
-                      (onSaveAndWhatsApp ?? onSaveAndPrint)();
-                    }}
-                    className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-[#006763] hover:bg-[#004d4a] active:scale-[0.98] transition-all text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm whitespace-nowrap"
-                  >
-                    <span className="material-symbols-outlined text-[19px]">chat</span>
-                    <span className="tabular-nums">
-                      Save &amp; Send WhatsApp · {liveWaPayload.displayPhone}
-                    </span>
-                  </a>
-                )}
-                <button
-                  ref={registerField('bill:saveBtn')}
-                  type="button"
-                  disabled={validCartLines.length === 0}
-                  onPointerDown={unlockAudioContext}
-                  onClick={onSaveAndPrint}
-                  className="w-full min-h-[48px] py-2.5 px-5 rounded-xl bg-[#047857] hover:bg-[#065f46] active:scale-[0.98] transition-all disabled:opacity-45 text-white font-bold text-[14.5px] inline-flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-950/15"
-                >
-                  <span className="material-symbols-outlined text-[20px]">task_alt</span>
-                  <span>
-                    {validCartLines.length > 0
-                      ? `Complete Sale & View Bill · ${formatINR(summary.netPayable)}`
-                      : 'Complete Sale & View Bill'}
-                  </span>
-                </button>
-              </div>
+                );
+              })()}
             </div>
           )}
+
+          {/* 6. ULTRA-SIMPLE BOTTOM CHECKOUT BAR */}
+          <section
+            ref={checkoutSectionRef}
+            aria-label="Payment and bill total"
+            className="shrink-0 bg-[#f6faf9] border-t border-slate-200 px-3 sm:px-4 py-3 flex flex-col gap-3"
+          >
+            {/* Row 1: 3 Big Payment Buttons + Cash Given */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-xl border border-slate-200 sm:w-[270px] shrink-0">
+                {[
+                  { id: 'cash' as TenderChannel, label: 'Cash' },
+                  { id: 'upi' as TenderChannel, label: 'Online' },
+                  { id: 'khata' as TenderChannel, label: 'Credit' },
+                ].map((ch) => {
+                  const active = tenderChannel === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => onSetTenderChannel(ch.id)}
+                      className={`min-h-[40px] rounded-lg text-[14px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-[#0b2e4e] text-white'
+                          : 'text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {ch.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {tenderChannel === 'cash' &&
+                (() => {
+                  const tenderedNum = parseFloat(cashTendered) || 0;
+                  const diff = round2(tenderedNum - summary.netPayable);
+                  return (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[13px] font-bold text-slate-700">Received ₹</span>
+                        <input
+                          ref={registerField('bill:cashGiven')}
+                          type="text"
+                          inputMode="decimal"
+                          aria-label="Cash received from customer"
+                          placeholder={String(summary.netPayable || 0)}
+                          value={cashTendered}
+                          onFocus={(e) => e.target.select()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              advanceAfterKey('bill:cashGiven');
+                            }
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            if (raw === '' || /^\d*\.?\d*$/.test(raw)) {
+                              setCashTendered(raw);
+                            }
+                          }}
+                          className="w-24 h-10 px-2.5 bg-white border border-slate-300 rounded-xl text-right font-mono text-[15px] font-bold text-[#0b2e4e] focus:border-[#006763] focus:outline-none"
+                        />
+                      </div>
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => setCashTendered(String(summary.netPayable))}
+                          className="min-h-[36px] px-2.5 rounded-lg bg-white hover:bg-[#0b2e4e] hover:text-white border border-slate-300 text-[12px] font-bold text-[#0b2e4e] cursor-pointer"
+                        >
+                          Exact
+                        </button>
+                        {[100, 200, 500].map((note) => (
+                          <button
+                            key={note}
+                            type="button"
+                            tabIndex={-1}
+                            onClick={() => setCashTendered(String(note))}
+                            className="min-h-[36px] px-2.5 rounded-lg bg-white hover:bg-[#0b2e4e] hover:text-white border border-slate-300 text-[12px] font-mono font-bold text-slate-700 cursor-pointer"
+                          >
+                            ₹{note}
+                          </button>
+                        ))}
+                      </div>
+                      {validCartLines.length > 0 && tenderedNum > 0 && (
+                        <div
+                          className={`px-3 py-1.5 rounded-xl font-bold text-[13.5px] tabular-nums ${
+                            diff >= 0
+                              ? 'bg-emerald-100 text-[#047857]'
+                              : 'bg-red-100 text-red-700'
+                          }`}
+                        >
+                          {diff >= 0 ? 'Return' : 'Due'} {formatINR(Math.abs(diff))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+            </div>
+
+            {/* Row 2: BIG TOTAL + ONE BIG PRIMARY BUTTON */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-200">
+              <div className="flex items-baseline justify-between sm:justify-start gap-3">
+                <span className="text-[14.5px] font-bold text-slate-600">Total</span>
+                <span
+                  key={netAmountBumpTick}
+                  className={`text-[30px] font-mono font-extrabold text-[#171D1C] tabular-nums leading-none ${
+                    netAmountBumpTick > 0 ? 'sale-amount-bump' : ''
+                  }`}
+                >
+                  {formatINR(summary.netPayable)}
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                {validCartLines.length > 0 && liveWaPayload.waPhone && tenderChannel !== 'upi' && (
+                  <a
+                    href={liveWaPayload.waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onPointerDown={unlockAudioContext}
+                    onClick={(e) => {
+                      if (creditExceeded && appSettings.sales.enforceCreditLimit) {
+                        e.preventDefault();
+                        onSaveAndPrint();
+                        return;
+                      }
+                      (onSaveAndWhatsApp ?? onSaveAndPrint)();
+                    }}
+                    className="min-h-[52px] px-5 rounded-xl bg-[#006763] hover:bg-[#004d4a] text-white font-bold text-[15px] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">chat</span>
+                    <span>Save + WhatsApp</span>
+                  </a>
+                )}
+
+                <button
+                  ref={registerField('bill:saveBtn')}
+                  type="button"
+                  disabled={validCartLines.length === 0}
+                  onPointerDown={unlockAudioContext}
+                  onClick={onSaveAndPrint}
+                  className="min-h-[54px] px-7 rounded-xl bg-[#047857] hover:bg-[#065f46] active:scale-[0.98] transition-all disabled:opacity-45 text-white font-bold text-[17px] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[22px]">task_alt</span>
+                  <span>
+                    {validCartLines.length > 0
+                      ? `Save Bill · ${formatINR(summary.netPayable)}`
+                      : 'Save Bill'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>

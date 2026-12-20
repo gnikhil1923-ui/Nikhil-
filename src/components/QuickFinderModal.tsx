@@ -21,6 +21,7 @@ export type QuickActionId =
   | 'stock-audit'
   | 'drug-safety'
   | 'price-alerts'
+  | 'monthly-analytics'
   | 'activity-log';
 
 interface QuickFinderModalProps {
@@ -97,6 +98,13 @@ const SHOP_TASKS: Array<{
     hint: '90 din mein expire hone wali dawai check ya return karein',
     icon: 'event_busy',
     keywords: 'expiry expired near kharab stock return debit note clearance',
+  },
+  {
+    id: 'monthly-analytics',
+    title: 'Monthly Profit & Graphs',
+    hint: 'Mahine ki Sale, Profit, Maal aur Overall alag-alag graph dekhein',
+    icon: 'trending_up',
+    keywords: 'month monthly profit sale graph chart maal overall report kamai hisab',
   },
   {
     id: 'gst-reports',

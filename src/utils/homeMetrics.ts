@@ -24,9 +24,9 @@ export const HOME_PERIOD_OPTIONS: Array<{ id: HomePeriodId; label: string }> = [
   { id: 'yesterday', label: 'Yesterday' },
   { id: '7d', label: 'Last 7 Days' },
   { id: 'month', label: 'This Month' },
-  { id: '1m', label: 'Last Month' },
+  { id: '1m', label: 'Last 30 Days' },
   { id: '6m', label: 'Last 6 Months' },
-  { id: '1y', label: 'Last Year' },
+  { id: '1y', label: 'Last 1 Year' },
 ];
 
 const SHORT_MONTH_INDEX: Record<string, string> = {
@@ -183,6 +183,28 @@ export interface TrendDayPoint {
   purchaseAmount: number;
   salesPct: number;
   purchasePct: number;
+}
+
+export type AnalyticsRangeId = '7d' | '30d' | '6m' | '1y';
+
+export interface AnalyticsSeriesPoint {
+  key: string;
+  label: string;
+  fullLabel: string;
+  isCurrent: boolean;
+  salesAmount: number;
+  profitAmount: number;
+  purchaseAmount: number;
+  distributorPaidAmount: number;
+}
+
+export interface AnalyticsRangeSummary {
+  rangeId: AnalyticsRangeId;
+  salesTotal: number;
+  profitTotal: number;
+  purchaseTotal: number;
+  distributorPaidTotal: number;
+  points: AnalyticsSeriesPoint[];
 }
 
 export interface TopSellingMedicineItem {
@@ -392,6 +414,30 @@ export function computeHomeBusinessMetrics(params: {
       .filter((e) => e.mode === 'upi')
       .reduce((sum, e) => sum + e.amount, 0)
   );
+
+  // Distributor / Cash-Out entries in selected period (kept separate from Profit!)
+  const periodCashOutEntries = periodDaybook.filter((e) => e.category === 'cash-out');
+  const distributorPaidEntries = periodCashOutEntries.filter((e) =>
+    /^paid distributor\b/i.test(e.title.trim())
+  );
+  const distributorPaidPeriod = round2(
+    distributorPaidEntries.reduce((sum, e) => sum + e.amount, 0)
+  );
+  const totalCashOutPeriod = round2(
+    periodCashOutEntries.reduce((sum, e) => sum + e.amount, 0)
+  );
+  const distributorPaidCash = round2(
+    periodCashOutEntries
+      .filter((e) => e.mode === 'cash')
+      .reduce((sum, e) => sum + e.amount, 0)
+  );
+  const distributorPaidUpi = round2(
+    periodCashOutEntries
+      .filter((e) => e.mode === 'upi')
+      .reduce((sum, e) => sum + e.amount, 0)
+  );
+  const distributorPaidCount = distributorPaidEntries.length;
+
   const netProfitValue = round2(grossProfitAfterReturns - totalExpenses);
   const profitMarginPct =
     netSaleAmount > 0 ? round2((netProfitValue / netSaleAmount) * 100) : 0;
@@ -425,12 +471,18 @@ export function computeHomeBusinessMetrics(params: {
 
   let allCashIn = 0;
   let allCashOut = 0;
+  let allCashExpenses = 0;
+  let allCashPayouts = 0;
   let allBankIn = 0;
   let allBankOut = 0;
   daybookEntries.forEach((e) => {
     if (e.mode === 'cash') {
       if (e.category === 'cash-in') allCashIn = round2(allCashIn + e.amount);
-      else allCashOut = round2(allCashOut + e.amount);
+      else {
+        allCashOut = round2(allCashOut + e.amount);
+        if (e.category === 'expense') allCashExpenses = round2(allCashExpenses + e.amount);
+        else allCashPayouts = round2(allCashPayouts + e.amount);
+      }
     } else {
       if (e.category === 'cash-in') allBankIn = round2(allBankIn + e.amount);
       else allBankOut = round2(allBankOut + e.amount);
@@ -479,17 +531,35 @@ export function computeHomeBusinessMetrics(params: {
     (rec) => normalizeToIsoDateKey(rec.date) === todayIso
   ).length;
 
-  // 7-day Sales vs Purchase Trend (last 7 calendar days ending today)
+  // Daily Maps across full history for Sales, Profit, Purchase (Maal), and Distributor Paid Out
   const dailySalesMap = new Map<string, number>();
+  const dailyProfitMap = new Map<string, number>();
   sales.forEach((s) => {
     const iso = normalizeToIsoDateKey(s.dateKey);
     if (!iso) return;
     dailySalesMap.set(iso, round2((dailySalesMap.get(iso) ?? 0) + s.netRevenue));
+    const billCost =
+      s.totalCost ?? (s.items ? s.items.reduce((acc, it) => acc + it.totalCost, 0) : 0);
+    const billProfit =
+      s.netProfit ?? (billCost > 0 ? round2(s.netRevenue - billCost) : 0);
+    dailyProfitMap.set(iso, round2((dailyProfitMap.get(iso) ?? 0) + billProfit));
   });
   salesReturns.forEach((r) => {
     const iso = normalizeToIsoDateKey(r.dateKey);
     if (!iso) return;
     dailySalesMap.set(iso, round2(Math.max(0, (dailySalesMap.get(iso) ?? 0) - r.totalRefund)));
+    dailyProfitMap.set(iso, round2((dailyProfitMap.get(iso) ?? 0) - r.profitAdjusted));
+  });
+
+  const dailyDistPaidMap = new Map<string, number>();
+  daybookEntries.forEach((e) => {
+    const iso = normalizeToIsoDateKey(e.dateKey);
+    if (!iso) return;
+    if (e.category === 'expense') {
+      dailyProfitMap.set(iso, round2((dailyProfitMap.get(iso) ?? 0) - e.amount));
+    } else if (e.category === 'cash-out') {
+      dailyDistPaidMap.set(iso, round2((dailyDistPaidMap.get(iso) ?? 0) + e.amount));
+    }
   });
 
   const dailyPurchaseMap = new Map<string, number>(directDatedStockByIso);
@@ -500,6 +570,11 @@ export function computeHomeBusinessMetrics(params: {
       round2((dailyPurchaseMap.get(bill.dateIso) ?? 0) + bill.amount)
     );
   });
+  debitNotes.forEach((dn) => {
+    const iso = normalizeToIsoDateKey(dn.dateKey) ?? normalizeToIsoDateKey(dn.dateStr);
+    if (!iso) return;
+    dailyPurchaseMap.set(iso, round2(Math.max(0, (dailyPurchaseMap.get(iso) ?? 0) - dn.totalAmount)));
+  });
 
   const raw7Days = Array.from({ length: 7 }, (_, idx) => {
     const iso = addDaysIso(idx - 6);
@@ -508,6 +583,8 @@ export function computeHomeBusinessMetrics(params: {
     const isToday = iso === todayIso;
     const dayLabel = isToday
       ? 'Today'
+      : idx === 5
+      ? 'Yest'
       : dt.toLocaleDateString('en-US', { weekday: 'short' });
     const fullDateLabel = formatShortDisplayDate(iso);
     return {
@@ -531,6 +608,137 @@ export function computeHomeBusinessMetrics(params: {
     purchasePct:
       d.purchaseAmount > 0 ? Math.max(8, Math.round((d.purchaseAmount / maxTrendVal) * 100)) : 0,
   }));
+
+  // Build multi-range analytics series (7d / 30d / 6m / 1y)
+  const buildDailySeries = (daysCount: number, rangeId: AnalyticsRangeId): AnalyticsRangeSummary => {
+    const points: AnalyticsSeriesPoint[] = [];
+    let salesTotal = 0;
+    let profitTotal = 0;
+    let purchaseTotal = 0;
+    let distributorPaidTotal = 0;
+
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const iso = addDaysIso(-i);
+      const parts = iso.split('-').map(Number);
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const isCurrent = i === 0;
+      const label =
+        daysCount === 7
+          ? i === 0
+            ? 'Today'
+            : i === 1
+            ? 'Yest'
+            : i === 2
+            ? 'Parso'
+            : `${dt.getDate()} ${dt.toLocaleDateString('en-US', { month: 'short' })}`
+          : i === 0
+          ? 'Today'
+          : `${dt.getDate()}/${dt.getMonth() + 1}`;
+      const fullLabel =
+        i === 0
+          ? `Today · ${formatShortDisplayDate(iso)}`
+          : i === 1
+          ? `Yesterday · ${formatShortDisplayDate(iso)}`
+          : i === 2
+          ? `Parso · ${formatShortDisplayDate(iso)}`
+          : formatShortDisplayDate(iso);
+
+      const salesAmount = round2(dailySalesMap.get(iso) ?? 0);
+      const profitAmount = round2(dailyProfitMap.get(iso) ?? 0);
+      const purchaseAmount = round2(dailyPurchaseMap.get(iso) ?? 0);
+      const distributorPaidAmount = round2(dailyDistPaidMap.get(iso) ?? 0);
+
+      salesTotal = round2(salesTotal + salesAmount);
+      profitTotal = round2(profitTotal + profitAmount);
+      purchaseTotal = round2(purchaseTotal + purchaseAmount);
+      distributorPaidTotal = round2(distributorPaidTotal + distributorPaidAmount);
+
+      points.push({
+        key: iso,
+        label,
+        fullLabel,
+        isCurrent,
+        salesAmount,
+        profitAmount,
+        purchaseAmount,
+        distributorPaidAmount,
+      });
+    }
+    return { rangeId, salesTotal, profitTotal, purchaseTotal, distributorPaidTotal, points };
+  };
+
+  const buildMonthlySeries = (monthsCount: number, rangeId: AnalyticsRangeId): AnalyticsRangeSummary => {
+    const monthlySales = new Map<string, number>();
+    const monthlyProfit = new Map<string, number>();
+    const monthlyPurchase = new Map<string, number>();
+    const monthlyDistPaid = new Map<string, number>();
+
+    const addMonth = (map: Map<string, number>, iso: string, amt: number) => {
+      const ym = iso.slice(0, 7);
+      map.set(ym, round2((map.get(ym) ?? 0) + amt));
+    };
+
+    dailySalesMap.forEach((v, iso) => addMonth(monthlySales, iso, v));
+    dailyProfitMap.forEach((v, iso) => addMonth(monthlyProfit, iso, v));
+    dailyPurchaseMap.forEach((v, iso) => addMonth(monthlyPurchase, iso, v));
+    dailyDistPaidMap.forEach((v, iso) => addMonth(monthlyDistPaid, iso, v));
+
+    const now = new Date();
+    const points: AnalyticsSeriesPoint[] = [];
+    let salesTotal = 0;
+    let profitTotal = 0;
+    let purchaseTotal = 0;
+    let distributorPaidTotal = 0;
+
+    for (let i = monthsCount - 1; i >= 0; i--) {
+      const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const ym = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      const isCurrent = i === 0;
+      const label = dt.toLocaleDateString('en-US', { month: 'short' });
+      const fullLabel = dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      const salesAmount = round2(monthlySales.get(ym) ?? 0);
+      const profitAmount = round2(monthlyProfit.get(ym) ?? 0);
+      const purchaseAmount = round2(monthlyPurchase.get(ym) ?? 0);
+      const distributorPaidAmount = round2(monthlyDistPaid.get(ym) ?? 0);
+
+      salesTotal = round2(salesTotal + salesAmount);
+      profitTotal = round2(profitTotal + profitAmount);
+      purchaseTotal = round2(purchaseTotal + purchaseAmount);
+      distributorPaidTotal = round2(distributorPaidTotal + distributorPaidAmount);
+
+      points.push({
+        key: ym,
+        label,
+        fullLabel,
+        isCurrent,
+        salesAmount,
+        profitAmount,
+        purchaseAmount,
+        distributorPaidAmount,
+      });
+    }
+    return { rangeId, salesTotal, profitTotal, purchaseTotal, distributorPaidTotal, points };
+  };
+
+  const analyticsSeries: Record<AnalyticsRangeId, AnalyticsRangeSummary> = {
+    '7d': buildDailySeries(7, '7d'),
+    '30d': buildDailySeries(30, '30d'),
+    '6m': buildMonthlySeries(6, '6m'),
+    '1y': buildMonthlySeries(12, '1y'),
+  };
+
+  const todaySalesVal = round2(dailySalesMap.get(todayIso) ?? 0);
+  const todayProfitVal = round2(dailyProfitMap.get(todayIso) ?? 0);
+  const todayPurchaseVal = round2(dailyPurchaseMap.get(todayIso) ?? 0);
+  const todayPaidOutVal = round2(dailyDistPaidMap.get(todayIso) ?? 0);
+  const todaySnapshot = {
+    salesAmount: todaySalesVal,
+    profitAmount: todayProfitVal,
+    purchaseAmount: todayPurchaseVal,
+    distributorPaidAmount: todayPaidOutVal,
+    marginPct: todaySalesVal > 0 ? round2((todayProfitVal / todaySalesVal) * 100) : 0,
+  };
 
   // Top Selling Medicines in selected period
   const medSoldMap = new Map<
@@ -694,9 +902,23 @@ export function computeHomeBusinessMetrics(params: {
     periodExpensesCash,
     periodExpensesUpi,
     periodExpenseEntries,
+    distributorPaidPeriod,
+    totalCashOutPeriod,
+    distributorPaidCash,
+    distributorPaidUpi,
+    distributorPaidCount,
+    todaySnapshot,
+    analyticsSeries,
     cashBalance,
     bankBalance,
     cashPlusBankBalance,
+    allCashSales,
+    allCashPaymentsReceived,
+    allCashRefunds,
+    allCashIn,
+    allCashOut,
+    allCashExpenses,
+    allCashPayouts,
     overallReceive,
     receivingCustomersCount: receivingCustomers.length,
     overallPay,
